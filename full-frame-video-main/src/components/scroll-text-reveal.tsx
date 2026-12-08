@@ -117,7 +117,7 @@ export function ScrollTextReveal({
       className={`scroll-text-reveal-section relative w-full bg-white text-black py-20 sm:py-24 md:py-32 px-6 sm:px-10 md:px-14 lg:px-20 overflow-hidden flex flex-col justify-center min-h-[70vh] ${className}`}
       aria-label={`${eyebrow}: ${fullText}`}
     >
-      <div className="max-w-[1360px] mx-auto w-full">
+      <div className="relative z-10 max-w-[1360px] mx-auto w-full">
         {eyebrow && (
           <p
             ref={eyebrowRef}

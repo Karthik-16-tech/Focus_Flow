@@ -1,215 +1,261 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import {
-  ChevronDown,
   BookOpen,
-  CalendarDays,
+  Calendar,
   ChartNoAxesColumnIncreasing,
-  SquareCheck,
-  Star,
-  UsersRound,
+  ChevronDown,
+  Layers,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { FEATURE_COUNT, featureFromKey, featureFromProgress } from "@/lib/feature-progress";
 
-const features = [
+if (typeof window !== "undefined") {
+  gsap.registerPlugin(ScrollTrigger);
+}
+
+const HEADING_LINES = ["BUILT FOR", "A MORE FOCUSED", "STUDENT LIFE."] as const;
+
+const FEATURES = [
   {
-    title: "SMART PLANNING",
-    icon: CalendarDays,
-    detail: "Map the week ahead and turn every deadline into a realistic daily plan.",
+    id: "academic-planning",
+    title: "Academic Planning",
+    icon: Calendar,
+    description: "Organize classes, tasks and deadlines with ease.",
   },
   {
-    title: "PROGRESS TRACKING",
-    icon: ChartNoAxesColumnIncreasing,
-    detail: "Watch streaks, hours, and momentum build across every subject you study.",
-  },
-  {
-    title: "TASK MANAGEMENT",
-    icon: SquareCheck,
-    detail: "Break big assignments into small steps and check them off as you go.",
-  },
-  {
-    title: "STUDY RESOURCES",
+    id: "focused-study",
+    title: "Focused Study",
     icon: BookOpen,
-    detail: "Keep notes, PDFs, and saved links together in one searchable place.",
+    description:
+      "Build productive study habits and stay focused on what matters.",
   },
   {
-    title: "FOCUSED COMMUNITY",
-    icon: UsersRound,
-    detail: "Study alongside peers in quiet rooms and share what actually works.",
+    id: "progress-tracking",
+    title: "Progress Tracking",
+    icon: ChartNoAxesColumnIncreasing,
+    description:
+      "Track your academic performance, goals and daily progress.",
   },
   {
-    title: "PERSONAL GROWTH",
-    icon: Star,
-    detail: "Reflect each week, set an intention, and see how far you have come.",
+    id: "skill-growth",
+    title: "Skill Growth",
+    icon: Layers,
+    description: "Develop essential skills and prepare for your future.",
   },
-];
+] as const;
 
-const formatIndex = (index: number) => String(index + 1).padStart(2, "0");
-const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
+const ACCORDION_EASE = [0.22, 1, 0.36, 1] as const;
 
 export function FocusFlowFeatures() {
-  const [active, setActive] = useState(0);
-  const [metrics, setMetrics] = useState({ row: 62, detail: 68 });
-  const sequence = useRef<HTMLElement>(null);
-  const sticky = useRef<HTMLDivElement>(null);
-  const list = useRef<HTMLDivElement>(null);
-  const rowRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const manuallySelectedAt = useRef<number | null>(null);
+  const [activeIndex, setActiveIndex] = useState<number>(0);
+  const sectionRef = useRef<HTMLElement>(null);
+  const buttonRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const reduceMotion = useReducedMotion();
 
-  useIsoLayoutEffect(() => {
-    const node = list.current;
-    if (!node) return;
-    const read = () => {
-      const style = getComputedStyle(node);
-      const row = parseFloat(style.getPropertyValue("--row-height")) || 62;
-      const detail = parseFloat(style.getPropertyValue("--detail-height")) || 68;
-      setMetrics((cur) => (cur.row === row && cur.detail === detail ? cur : { row, detail }));
-    };
-    read();
-    window.addEventListener("resize", read);
-    return () => window.removeEventListener("resize", read);
-  }, []);
-
   useEffect(() => {
-    let frame = 0;
-    const update = () => {
-      frame = 0;
-      const section = sequence.current;
-      const inner = sticky.current;
-      if (!section || !inner) return;
-      const pinned = window.matchMedia("(min-width: 768px) and (min-height: 651px)").matches;
-      if (pinned) {
-        const range = section.offsetHeight - inner.offsetHeight;
-        if (range > 0) setActive(featureFromProgress(-section.getBoundingClientRect().top / range));
-      } else {
-        if (manuallySelectedAt.current !== null) {
-          if (Math.abs(window.scrollY - manuallySelectedAt.current) < 2) return;
-          manuallySelectedAt.current = null;
-        }
-        const center = window.innerHeight * 0.56;
-        let closest = 0;
-        let distance = Infinity;
-        rowRefs.current.forEach((row, index) => {
-          if (!row) return;
-          const rect = row.getBoundingClientRect();
-          const currentDistance = Math.abs(rect.top + rect.height / 2 - center);
-          if (currentDistance < distance) {
-            distance = currentDistance;
-            closest = index;
-          }
-        });
-        setActive(closest);
+    const section = sectionRef.current;
+    if (!section) return;
+
+    const prefersReduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+
+    if (prefersReduced) {
+      return;
+    }
+
+    const ctx = gsap.context(() => {
+      const label = section.querySelector(".ff-features-label");
+      const lines = section.querySelectorAll(".ff-features-line");
+      const summary = section.querySelector(".ff-features-summary");
+      const items = section.querySelectorAll(".ff-accordion-item");
+
+      const tl = gsap.timeline({
+        scrollTrigger: {
+          trigger: section,
+          start: "top 78%",
+          toggleActions: "play none none reverse",
+        },
+        defaults: {
+          ease: "power3.out",
+        },
+      });
+
+      if (label) {
+        tl.fromTo(
+          label,
+          { opacity: 0, y: 12 },
+          { opacity: 1, y: 0, duration: 0.8 },
+          0,
+        );
       }
-    };
-    const onScroll = () => {
-      if (!frame) frame = requestAnimationFrame(update);
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
-      cancelAnimationFrame(frame);
-    };
+
+      if (lines.length > 0) {
+        tl.fromTo(
+          lines,
+          { yPercent: 100 },
+          { yPercent: 0, duration: 0.9, stagger: 0.12 },
+          0.06,
+        );
+      }
+
+      if (summary) {
+        tl.fromTo(
+          summary,
+          { opacity: 0, y: 16 },
+          { opacity: 1, y: 0, duration: 0.85 },
+          0.24,
+        );
+      }
+
+      if (items.length > 0) {
+        tl.fromTo(
+          items,
+          { opacity: 0, y: 22 },
+          { opacity: 1, y: 0, duration: 0.85, stagger: 0.1 },
+          0.16,
+        );
+      }
+    }, section);
+
+    return () => ctx.revert();
   }, []);
 
-  const activate = (index: number) => {
-    setActive(index);
-    manuallySelectedAt.current = window.scrollY;
-    const section = sequence.current;
-    const inner = sticky.current;
-    if (!section || !inner) return;
-    if (window.matchMedia("(min-width: 768px) and (min-height: 651px)").matches) {
-      const top = section.getBoundingClientRect().top + window.scrollY;
-      const range = section.offsetHeight - inner.offsetHeight;
-      window.scrollTo({ top: top + (range * index) / (FEATURE_COUNT - 1), behavior: "instant" });
+  const handleToggle = (index: number) => {
+    setActiveIndex(index);
+  };
+
+  const handleKeyDown = (
+    event: KeyboardEvent<HTMLButtonElement>,
+    index: number,
+  ) => {
+    let nextIndex: number | null = null;
+    if (event.key === "ArrowDown" || event.key === "ArrowRight") {
+      nextIndex = (index + 1) % FEATURES.length;
+    } else if (event.key === "ArrowUp" || event.key === "ArrowLeft") {
+      nextIndex = (index - 1 + FEATURES.length) % FEATURES.length;
+    } else if (event.key === "Home") {
+      nextIndex = 0;
+    } else if (event.key === "End") {
+      nextIndex = FEATURES.length - 1;
+    }
+
+    if (nextIndex !== null) {
+      event.preventDefault();
+      setActiveIndex(nextIndex);
+      buttonRefs.current[nextIndex]?.focus({ preventScroll: true });
     }
   };
 
-  const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    if (!["ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
-    event.preventDefault();
-    const next = featureFromKey(event.key, index);
-    activate(next);
-    rowRefs.current[next]?.focus({ preventScroll: true });
-  };
-
-  const transition = { duration: reduceMotion ? 0 : 0.6, ease: [0.22, 1, 0.36, 1] as const };
-
   return (
-    <section className="features-sequence" ref={sequence} id="features" aria-label="FocusFlow features">
-      <div className="features-sticky" ref={sticky}>
-        <div className="features-composition">
-          <div className="features-editorial">
-            <div className="section-label">FEATURES</div>
-            <h2 className="features-headline">
-              <span className="headline-line">YOUR</span>
-              <span className="headline-line">STUDENT LIFE.</span>
-              <span className="headline-line">IN ONE</span>
-              <span className="headline-line headline-flow">FLOW.</span>
-            </h2>
-            <div className="feature-progress" aria-label={`Feature ${active + 1} of 6`}>
-              <div className="progress-ticks" aria-hidden="true">
-                {features.map((feature, index) => (
-                  <span className="progress-tick" key={feature.title} data-active={index === active} />
-                ))}
-              </div>
-            </div>
-          </div>
+    <section
+      className="ff-features-section"
+      ref={sectionRef}
+      id="features"
+      aria-label="FocusFlow features"
+    >
+      <div className="ff-features-container">
+        <div className="ff-features-left">
+          <p className="ff-features-label">FEATURES</p>
 
-          <div className="feature-panel">
-            <div className="feature-list" role="group" aria-label="Select a feature" ref={list}>
-              <motion.div
-                className="feature-glass"
+          <h2
+            className="ff-features-heading"
+            aria-label={HEADING_LINES.join(" ")}
+          >
+            {HEADING_LINES.map((line) => (
+              <span
+                className="ff-features-line-mask"
+                key={line}
                 aria-hidden="true"
-                initial={false}
-                animate={{ y: active * metrics.row, height: metrics.row + metrics.detail }}
-                transition={transition}
-              />
-              {features.map(({ title, icon: Icon, detail }, index) => {
-                const isOpen = active === index;
-                return (
-                  <div className="feature-item" key={title} data-active={isOpen}>
-                    <Button
-                      variant="feature"
-                      size="feature"
-                      ref={(node) => {
-                        rowRefs.current[index] = node;
+              >
+                <span className="ff-features-line">{line}</span>
+              </span>
+            ))}
+          </h2>
+
+          <p className="ff-features-summary">
+            Everything you need to plan, study, track and grow — in one powerful
+            space.
+          </p>
+        </div>
+
+        <div
+          className="ff-features-right"
+          role="region"
+          aria-label="Feature highlights"
+        >
+          <div className="ff-accordion-list">
+            {FEATURES.map(({ id, title, icon: Icon, description }, index) => {
+              const isOpen = activeIndex === index;
+              return (
+                <div
+                  className="ff-accordion-item"
+                  key={id}
+                  data-active={isOpen}
+                >
+                  <button
+                    type="button"
+                    ref={(node) => {
+                      buttonRefs.current[index] = node;
+                    }}
+                    className="ff-accordion-trigger"
+                    aria-expanded={isOpen}
+                    aria-controls={`ff-feature-panel-${id}`}
+                    onClick={() => handleToggle(index)}
+                    onKeyDown={(event) => handleKeyDown(event, index)}
+                  >
+                    <span className="ff-accordion-icon" aria-hidden="true">
+                      <Icon size={21} strokeWidth={1.75} />
+                    </span>
+
+                    <span className="ff-accordion-content">
+                      <span className="ff-accordion-title">{title}</span>
+
+                      <AnimatePresence initial={false}>
+                        {isOpen && (
+                          <motion.span
+                            id={`ff-feature-panel-${id}`}
+                            className="ff-accordion-panel"
+                            initial={
+                              reduceMotion
+                                ? { opacity: 1, height: "auto" }
+                                : { opacity: 0, height: 0, y: 6 }
+                            }
+                            animate={{ opacity: 1, height: "auto", y: 0 }}
+                            exit={
+                              reduceMotion
+                                ? { opacity: 0, height: 0 }
+                                : { opacity: 0, height: 0, y: 4 }
+                            }
+                            transition={{
+                              duration: reduceMotion ? 0 : 0.4,
+                              ease: ACCORDION_EASE,
+                            }}
+                          >
+                            <span className="ff-accordion-description">
+                              {description}
+                            </span>
+                          </motion.span>
+                        )}
+                      </AnimatePresence>
+                    </span>
+
+                    <motion.span
+                      className="ff-accordion-chevron"
+                      aria-hidden="true"
+                      animate={{ rotate: isOpen ? 180 : 0 }}
+                      transition={{
+                        duration: reduceMotion ? 0 : 0.38,
+                        ease: ACCORDION_EASE,
                       }}
-                      data-active={isOpen}
-                      aria-pressed={isOpen}
-                      aria-expanded={isOpen}
-                      aria-controls={`feature-detail-${index}`}
-                      onClick={() => activate(index)}
-                      onKeyDown={(event) => onKeyDown(event, index)}
                     >
-                      <span className="feature-icon">
-                        <Icon strokeWidth={1.65} aria-hidden="true" />
-                      </span>
-                      <span className="feature-title">{title}</span>
-                      <span className="feature-arrow" aria-hidden="true">
-                        <ChevronDown strokeWidth={1.6} />
-                      </span>
-                    </Button>
-                    <motion.div
-                      className="feature-item-detail"
-                      id={`feature-detail-${index}`}
-                      aria-hidden={!isOpen}
-                      aria-live={isOpen ? "polite" : undefined}
-                      initial={false}
-                      animate={{ height: isOpen ? metrics.detail : 0, opacity: isOpen ? 1 : 0 }}
-                      transition={transition}
-                    >
-                      <div className="detail-inner">
-                        <p className="detail-copy">{detail}</p>
-                      </div>
-                    </motion.div>
-                  </div>
-                );
-              })}
-            </div>
+                      <ChevronDown size={18} strokeWidth={1.75} />
+                    </motion.span>
+                  </button>
+                </div>
+              );
+            })}
           </div>
         </div>
       </div>

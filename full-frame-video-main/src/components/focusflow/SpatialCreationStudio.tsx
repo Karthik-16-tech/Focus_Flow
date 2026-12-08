@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
+import { FocusFlowLogo } from "@/components/hero/FocusFlowNavbar";
 import {
   RotateCcw,
   Sparkles,
@@ -13,6 +14,8 @@ import {
   CalendarDays,
   MessageSquare,
   Target,
+  FolderGit2,
+  Globe,
   MoreVertical,
   Layers,
   Palette,
@@ -23,6 +26,7 @@ import {
   X,
   Bot,
   Loader2,
+  ChevronDown,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ParticleChamber } from "@/components/particle-chamber";
@@ -82,6 +86,31 @@ export function SpatialCreationStudio() {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const speechRecognitionRef = useRef<any>(null);
+  const surfaceMenuRef = useRef<HTMLDivElement>(null);
+
+  const currentMaterial = MATERIALS.find((m) => m.id === material) || MATERIALS[0];
+
+  // Close surface dropdown on click outside or Escape
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (surfaceMenuRef.current && !surfaceMenuRef.current.contains(e.target as Node)) {
+        setRightOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setRightOpen(false);
+      }
+    };
+    if (rightOpen) {
+      document.addEventListener("mousedown", handleClickOutside);
+      document.addEventListener("keydown", handleKeyDown);
+    }
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [rightOpen]);
 
   // Text-To-Speech for AI Answer
   const speakAnswer = (text: string) => {
@@ -315,16 +344,13 @@ ${actionTriggered ? `3. Note: The 3D chamber was adjusted: ${actionTriggered}` :
       <header className="ff-header">
         <div className="flex items-center gap-4">
           <Link to="/dashboard" className="ff-brand" aria-label="FocusFlow dashboard">
-            <SparkleIcon />
-            <span>
-              Focus<span className="text-primary">Flow</span>
-            </span>
+            <FocusFlowLogo />
           </Link>
         </div>
       </header>
 
-      {/* Center-Top Dock Navbar matching Dashboard, Tasks, and Calendar */}
-      <nav className="ff-dock" aria-label="Main navigation" data-active="3">
+      {/* Center-Top Dock Navbar matching Dashboard, Tasks, Chat, Projects, 3D World */}
+      <nav className="ff-dock" aria-label="Main navigation" data-active="2">
         <span className="ff-dock-indicator" />
         <Button
           variant="navigation"
@@ -344,14 +370,6 @@ ${actionTriggered ? `3. Note: The 3D chamber was adjusted: ${actionTriggered}` :
         </Button>
         <Button
           variant="navigation"
-          className="ff-nav-button"
-          onClick={() => navigate({ to: "/calendar" })}
-        >
-          <CalendarDays strokeWidth={1.8} />
-          <span>Calendar</span>
-        </Button>
-        <Button
-          variant="navigation"
           className="ff-nav-button is-active"
           aria-current="page"
         >
@@ -361,10 +379,18 @@ ${actionTriggered ? `3. Note: The 3D chamber was adjusted: ${actionTriggered}` :
         <Button
           variant="navigation"
           className="ff-nav-button"
-          onClick={() => navigate({ to: "/goals" })}
+          onClick={() => navigate({ to: "/projects" })}
         >
-          <Target strokeWidth={1.8} />
-          <span>Goals</span>
+          <FolderGit2 strokeWidth={1.8} />
+          <span>Projects</span>
+        </Button>
+        <Button
+          variant="navigation"
+          className="ff-nav-button"
+          onClick={() => navigate({ to: "/world" })}
+        >
+          <Globe strokeWidth={1.8} />
+          <span>3D World</span>
         </Button>
       </nav>
 
@@ -379,15 +405,7 @@ ${actionTriggered ? `3. Note: The 3D chamber was adjusted: ${actionTriggered}` :
       >
         <Layers className="size-4" />
       </Button>
-      <Button
-        variant="glass"
-        size="icon"
-        className="mobile-panel-toggle style-toggle"
-        onClick={() => setRightOpen((o) => !o)}
-        aria-label="Toggle materials and environment panel"
-      >
-        <Palette className="size-4" />
-      </Button>
+
 
       {/* Left Floating Panel: Reference Sketch */}
       <aside className={`glass-panel left-stack ${leftOpen ? "is-open" : ""}`}>
@@ -441,91 +459,126 @@ ${actionTriggered ? `3. Note: The 3D chamber was adjusted: ${actionTriggered}` :
           </span>
         </Button>
 
-        <div className="reference-info">
-          <span>GPU Points: ~62K</span>
-          <span>Seed: #51 PRNG</span>
-        </div>
       </aside>
 
-      {/* Right Floating Panel: Materials & Environment */}
-      <aside className={`glass-panel right-stack ${rightOpen ? "is-open" : ""}`}>
-        <div>
-          <div className="panel-heading">
-            <h2>SURFACE & FINISH</h2>
-            <Sliders size={12} className="text-muted-foreground" />
-          </div>
+      {/* Right Floating Control: SURFACE & FINISH Dropdown Button & Box */}
+      <div className="surface-dropdown-wrapper" ref={surfaceMenuRef}>
+        <button
+          type="button"
+          className="surface-trigger-btn"
+          data-state={rightOpen ? "open" : "closed"}
+          onClick={() => setRightOpen((o) => !o)}
+          aria-expanded={rightOpen}
+          aria-haspopup="dialog"
+          aria-label="Toggle Surface & Finish panel"
+        >
+          <span className={`material-mini-orb ${currentMaterial?.orbClass || "orb-frost"}`} />
+          <span className="surface-trigger-title">SURFACE &amp; FINISH</span>
+          <span className="surface-trigger-badge">{currentMaterial?.name || "Frosted Crystal"}</span>
+          <ChevronDown
+            className={`size-3.5 transition-transform duration-200 ${
+              rightOpen ? "rotate-180 text-primary" : "text-muted-foreground"
+            }`}
+          />
+        </button>
 
-          <div className="material-grid">
-            {MATERIALS.map((m) => {
-              const active = material === m.id;
-              return (
-                <button
-                  key={m.id}
-                  type="button"
-                  className="material-card"
-                  data-active={active}
-                  onClick={() => {
-                    setMaterial(m.id);
-                    toast.success(`Applied ${m.name} finish`);
-                  }}
-                  aria-pressed={active}
-                >
-                  {active && (
-                    <span className="selection-check">
-                      <Check />
-                    </span>
-                  )}
-                  <span className={`material-orb ${m.orbClass}`} />
-                  <span>{m.name}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        {rightOpen && (
+          <aside className="glass-panel surface-dropdown-panel animate-in fade-in slide-in-from-top-2 duration-200">
+            <div>
+              <div className="panel-heading">
+                <div className="flex items-center gap-2">
+                  <h2>SURFACE &amp; FINISH</h2>
+                  <span className="text-[9px] px-1.5 py-0.5 rounded font-mono font-semibold bg-primary/10 text-primary uppercase">
+                    {material}
+                  </span>
+                </div>
+                <div className="flex items-center gap-1">
+                  <Sliders size={12} className="text-muted-foreground" />
+                  <button
+                    type="button"
+                    onClick={() => setRightOpen(false)}
+                    className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-white/10 transition-colors cursor-pointer"
+                    aria-label="Close surface panel"
+                    title="Close"
+                  >
+                    <X size={12} />
+                  </button>
+                </div>
+              </div>
 
-        <div className="mt-2">
-          <div className="panel-heading">
-            <h2>ENVIRONMENT</h2>
-            <span className="text-[9px] text-muted-foreground font-mono">
-              {environment.toUpperCase()}
-            </span>
-          </div>
+              <div className="material-grid">
+                {MATERIALS.map((m) => {
+                  const active = material === m.id;
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      className="material-card"
+                      data-active={active}
+                      onClick={() => {
+                        setMaterial(m.id);
+                        toast.success(`Applied ${m.name} finish`);
+                      }}
+                      aria-pressed={active}
+                    >
+                      {active && (
+                        <span className="selection-check">
+                          <Check />
+                        </span>
+                      )}
+                      <span className={`material-orb ${m.orbClass}`} />
+                      <span>{m.name}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
 
-          <div className="environment-grid">
-            {ENVIRONMENTS.map((env) => {
-              const active = environment === env.id;
-              return (
-                <button
-                  key={env.id}
-                  type="button"
-                  className="environment-option"
-                  data-active={active}
-                  onClick={() => {
-                    setEnvironment(env.id);
-                    toast.success(`Switched to ${env.name}`);
-                  }}
-                  aria-pressed={active}
-                  aria-label={env.name}
-                >
-                  {env.id === "studio" && <div className="studio-thumbnail" />}
-                  {env.id === "mist" && (
-                    <img src={alpineImg} alt="Alpine Mist" className="mist" />
-                  )}
-                  {env.id === "alpine" && (
-                    <img src={alpineImg} alt="Snow Peaks" />
-                  )}
-                </button>
-              );
-            })}
-          </div>
+            <div className="mt-2">
+              <div className="panel-heading">
+                <h2>ENVIRONMENT</h2>
+                <span className="text-[9px] text-muted-foreground font-mono">
+                  {environment.toUpperCase()}
+                </span>
+              </div>
 
-          <div className="environment-label">
-            <span>STUDIO</span>
-            <span>MIST</span>
-            <span>ALPINES</span>
-          </div>
-        </div>
-      </aside>
+              <div className="environment-grid">
+                {ENVIRONMENTS.map((env) => {
+                  const active = environment === env.id;
+                  return (
+                    <button
+                      key={env.id}
+                      type="button"
+                      className="environment-option"
+                      data-active={active}
+                      onClick={() => {
+                        setEnvironment(env.id);
+                        toast.success(`Switched to ${env.name}`);
+                      }}
+                      aria-pressed={active}
+                      aria-label={env.name}
+                    >
+                      {env.id === "studio" && <div className="studio-thumbnail" />}
+                      {env.id === "mist" && (
+                        <img src={alpineImg} alt="Alpine Mist" className="mist" />
+                      )}
+                      {env.id === "alpine" && (
+                        <img src={alpineImg} alt="Snow Peaks" />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="environment-label">
+                <span>STUDIO</span>
+                <span>MIST</span>
+                <span>ALPINES</span>
+              </div>
+            </div>
+          </aside>
+        )}
+      </div>
 
       {/* Bottom Zone: Tool Bar & Composer */}
       <div className="bottom-zone">

@@ -107,15 +107,12 @@ export function FocusFlowSplineShowcase() {
             viewer.setAttribute("loading", "lazy");
             viewer.setAttribute("aria-label", "Interactive 3D FocusFlow scene");
 
-            // Pause WebGL rendering loop when scrolled offscreen to guarantee 60-120fps smooth scrolling
+            // Control visibility when scrolled offscreen without destroying WebGPU swapchain textures
             pauseObserver = new IntersectionObserver(
               ([e]) => {
+                if (!e) return;
                 try {
-                  if (e.isIntersecting) {
-                    viewer.play?.();
-                  } else {
-                    viewer.stop?.();
-                  }
+                  viewer.style.visibility = e.isIntersecting ? "visible" : "hidden";
                 } catch (_) {}
               },
               { threshold: 0 }
@@ -188,18 +185,18 @@ export function FocusFlowSplineShowcase() {
           preserveAspectRatio="none"
           aria-hidden="true"
         >
-          <path pathLength={1} className={`connector-path${activeFeature === "AI Learning" ? " is-active" : ""}`} d="M 370 75 C 415 75, 455 180, 500 250" />
-          <path pathLength={1} className={`connector-path${activeFeature === "Smart Planning" ? " is-active" : ""}`} d="M 370 250 C 415 250, 460 250, 500 250" />
-          <path pathLength={1} className={`connector-path${activeFeature === "Focus Mode" ? " is-active" : ""}`} d="M 370 425 C 415 425, 455 320, 500 250" />
-          <path pathLength={1} className={`connector-path${activeFeature === "Portfolio" ? " is-active" : ""}`} d="M 630 75 C 585 75, 545 180, 500 250" />
-          <path pathLength={1} className={`connector-path${activeFeature === "Opportunities" ? " is-active" : ""}`} d="M 630 250 C 585 250, 540 250, 500 250" />
-          <path pathLength={1} className={`connector-path${activeFeature === "Progress" ? " is-active" : ""}`} d="M 630 425 C 585 425, 545 320, 500 250" />
-          <circle className="connector-endpoint" cx="370" cy="75" r="3.5" />
-          <circle className="connector-endpoint" cx="370" cy="250" r="3.5" />
-          <circle className="connector-endpoint" cx="370" cy="425" r="3.5" />
-          <circle className="connector-endpoint" cx="630" cy="75" r="3.5" />
-          <circle className="connector-endpoint" cx="630" cy="250" r="3.5" />
-          <circle className="connector-endpoint" cx="630" cy="425" r="3.5" />
+          <path pathLength={1} className={`connector-path${activeFeature === "AI Learning" ? " is-active" : ""}`} d="M 275 75 C 385 75, 450 180, 500 250" />
+          <path pathLength={1} className={`connector-path${activeFeature === "Smart Planning" ? " is-active" : ""}`} d="M 275 250 C 370 250, 450 250, 500 250" />
+          <path pathLength={1} className={`connector-path${activeFeature === "Focus Mode" ? " is-active" : ""}`} d="M 275 425 C 385 425, 450 320, 500 250" />
+          <path pathLength={1} className={`connector-path${activeFeature === "Portfolio" ? " is-active" : ""}`} d="M 725 75 C 615 75, 550 180, 500 250" />
+          <path pathLength={1} className={`connector-path${activeFeature === "Opportunities" ? " is-active" : ""}`} d="M 725 250 C 630 250, 550 250, 500 250" />
+          <path pathLength={1} className={`connector-path${activeFeature === "Progress" ? " is-active" : ""}`} d="M 725 425 C 615 425, 550 320, 500 250" />
+          <circle className="connector-endpoint" cx="275" cy="75" r="3.5" />
+          <circle className="connector-endpoint" cx="275" cy="250" r="3.5" />
+          <circle className="connector-endpoint" cx="275" cy="425" r="3.5" />
+          <circle className="connector-endpoint" cx="725" cy="75" r="3.5" />
+          <circle className="connector-endpoint" cx="725" cy="250" r="3.5" />
+          <circle className="connector-endpoint" cx="725" cy="425" r="3.5" />
         </svg>
 
         <div className="center-stage" ref={stageRef} data-active={activeFeature !== null}>

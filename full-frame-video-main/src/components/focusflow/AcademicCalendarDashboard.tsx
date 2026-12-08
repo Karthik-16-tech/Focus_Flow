@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect, useRef } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
+import { FocusFlowLogo } from "@/components/hero/FocusFlowNavbar";
 import {
   Search,
   Bell,
@@ -17,6 +18,8 @@ import {
   Triangle,
   Cpu,
   FileText,
+  FolderGit2,
+  Globe,
   Calendar,
   CalendarDays,
   Home,
@@ -412,22 +415,13 @@ export function AcademicCalendarDashboard() {
         <header className="ff-acad-header">
           {/* Brand Logo */}
           <Link to="/dashboard" className="ff-acad-brand" aria-label="FocusFlow Home">
-            <svg viewBox="0 0 24 24" className="ff-acad-sparkle-icon" aria-hidden="true">
-              <path
-                d="M12 0L14.8 9.2L24 12L14.8 14.8L12 24L9.2 14.8L0 12L9.2 9.2L12 0Z"
-                fill="#2563eb"
-              />
-            </svg>
-            <span className="ff-acad-brand-text">
-              <span className="ff-acad-brand-focus">Focus</span>
-              <span className="ff-acad-brand-flow">Flow</span>
-            </span>
+            <FocusFlowLogo />
           </Link>
 
         </header>
 
         {/* Center-Up Dock Navbar matching Dashboard and Tasks */}
-        <nav className="ff-dock" aria-label="Main navigation" data-active="2">
+        <nav className="ff-dock" aria-label="Main navigation" data-active="0">
           <span className="ff-dock-indicator" />
           <Button
             variant="navigation"
@@ -447,14 +441,6 @@ export function AcademicCalendarDashboard() {
           </Button>
           <Button
             variant="navigation"
-            className="ff-nav-button is-active"
-            aria-current="page"
-          >
-            <CalendarDays strokeWidth={1.8} />
-            <span>Calendar</span>
-          </Button>
-          <Button
-            variant="navigation"
             className="ff-nav-button"
             onClick={() => navigate({ to: "/chat" })}
           >
@@ -464,10 +450,18 @@ export function AcademicCalendarDashboard() {
           <Button
             variant="navigation"
             className="ff-nav-button"
-            onClick={() => navigate({ to: "/goals" })}
+            onClick={() => navigate({ to: "/projects" })}
           >
-            <Target strokeWidth={1.8} />
-            <span>Goals</span>
+            <FolderGit2 strokeWidth={1.8} />
+            <span>Projects</span>
+          </Button>
+          <Button
+            variant="navigation"
+            className="ff-nav-button"
+            onClick={() => navigate({ to: "/world" })}
+          >
+            <Globe strokeWidth={1.8} />
+            <span>3D World</span>
           </Button>
         </nav>
 

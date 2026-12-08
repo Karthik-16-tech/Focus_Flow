@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
+import { FocusFlowLogo } from "@/components/hero/FocusFlowNavbar";
 import {
   ArrowLeft,
   ArrowRight,
@@ -17,6 +18,7 @@ import {
   CheckSquare,
   MessageSquare,
   MapPin,
+  FolderGit2,
   Plus,
   Sparkles,
   Target,
@@ -162,9 +164,7 @@ const hackathons = [
 
 type Detail = { title: string; description: string } | null;
 
-export function GoalsDiscoveryDashboard() {
-  const navigate = useNavigate();
-  const [profile, setProfile] = useState(false);
+export function GoalsDiscoveryContent({ className = "" }: { className?: string }) {
   const [featuredIndex, setFeaturedIndex] = useState(0);
   const [savedItems, setSavedItems] = useState<string[]>(["Smart India Hackathon 2026"]);
   const [detail, setDetail] = useState<Detail>(null);
@@ -200,112 +200,9 @@ export function GoalsDiscoveryDashboard() {
   };
 
   return (
-    <div className="discovery-page ff-tab-pane">
-      {/* Soft Ambient Radial Washes */}
-      <div className="ambient-wash ambient-wash-one" aria-hidden="true" />
-      <div className="ambient-wash ambient-wash-two" aria-hidden="true" />
-
-      {/* FocusFlow Top Header with Brand */}
-      <header className="ff-header">
-        <div className="flex items-center gap-4">
-          <Link
-            to="/dashboard"
-            className="ff-brand"
-            aria-label="FocusFlow dashboard"
-          >
-            <SparkleLogo />
-            <span>
-              Focus<span className="text-primary">Flow</span>
-            </span>
-          </Link>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <Link
-            to="/"
-            className="ff-back-link"
-            title="Return to Landing Page"
-          >
-            <ArrowLeft className="size-3.5" />
-            <span>Landing Page</span>
-          </Link>
-
-          <div className="ff-profile-wrap">
-            <Button
-              variant="profile"
-              className="ff-avatar"
-              aria-label="Open profile menu"
-              aria-expanded={profile}
-              onClick={() => setProfile(!profile)}
-            >
-              <span className="ff-avatar-landscape" />
-            </Button>
-            {profile && (
-              <div className="ff-profile-menu">
-                <strong>Karthik</strong>
-                <span>My FocusFlow space</span>
-                <div className="ff-profile-divider" />
-                <Link to="/" className="ff-menu-link">
-                  Return to Showcase
-                </Link>
-                <Button variant="ghost" onClick={() => setProfile(false)}>
-                  <X className="size-4" /> Close
-                </Button>
-              </div>
-            )}
-          </div>
-        </div>
-      </header>
-
-      {/* Center-Up Dock Navbar matching Dashboard, Tasks, Calendar, Chat, Goals */}
-      <nav className="ff-dock" aria-label="Main navigation" data-active="4">
-        <span className="ff-dock-indicator" />
-        <Button
-          variant="navigation"
-          className="ff-nav-button"
-          onClick={() => navigate({ to: "/dashboard" })}
-        >
-          <Home strokeWidth={1.8} />
-          <span>Home</span>
-        </Button>
-        <Button
-          variant="navigation"
-          className="ff-nav-button"
-          onClick={() => navigate({ to: "/tasks" })}
-        >
-          <CheckSquare strokeWidth={1.8} />
-          <span>Tasks</span>
-        </Button>
-        <Button
-          variant="navigation"
-          className="ff-nav-button"
-          onClick={() => navigate({ to: "/calendar" })}
-        >
-          <CalendarDays strokeWidth={1.8} />
-          <span>Calendar</span>
-        </Button>
-        <Button
-          variant="navigation"
-          className="ff-nav-button"
-          onClick={() => navigate({ to: "/chat" })}
-        >
-          <MessageSquare strokeWidth={1.8} />
-          <span>Chat</span>
-        </Button>
-        <Button
-          variant="navigation"
-          className="ff-nav-button is-active"
-          aria-current="page"
-          onClick={() => navigate({ to: "/goals" })}
-        >
-          <Target strokeWidth={1.8} />
-          <span>Goals</span>
-        </Button>
-      </nav>
-
+    <>
       {/* Main Container Shell */}
-      <div className="discovery-shell">
-
+      <div className={`discovery-shell ${className}`}>
         {/* Hero Header */}
         <div className="page-intro" id="top">
           <div>
@@ -705,6 +602,116 @@ export function GoalsDiscoveryDashboard() {
           </form>
         </DialogContent>
       </Dialog>
+    </>
+  );
+}
+
+export function GoalsDiscoveryDashboard() {
+  const navigate = useNavigate();
+  const [profile, setProfile] = useState(false);
+
+  return (
+    <div className="discovery-page ff-tab-pane">
+      {/* Soft Ambient Radial Washes */}
+      <div className="ambient-wash ambient-wash-one" aria-hidden="true" />
+      <div className="ambient-wash ambient-wash-two" aria-hidden="true" />
+
+      {/* FocusFlow Top Header with Brand */}
+      <header className="ff-header">
+        <div className="flex items-center gap-4">
+          <Link
+            to="/dashboard"
+            className="ff-brand"
+            aria-label="FocusFlow dashboard"
+          >
+            <FocusFlowLogo />
+          </Link>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <Link
+            to="/"
+            className="ff-back-link"
+            title="Return to Landing Page"
+          >
+            <ArrowLeft className="size-3.5" />
+            <span>Landing Page</span>
+          </Link>
+
+          <div className="ff-profile-wrap">
+            <Button
+              variant="profile"
+              className="ff-avatar"
+              aria-label="Open profile menu"
+              aria-expanded={profile}
+              onClick={() => setProfile(!profile)}
+            >
+              <span className="ff-avatar-landscape" />
+            </Button>
+            {profile && (
+              <div className="ff-profile-menu">
+                <strong>Karthik</strong>
+                <span>My FocusFlow space</span>
+                <div className="ff-profile-divider" />
+                <Link to="/" className="ff-menu-link">
+                  Return to Showcase
+                </Link>
+                <Button variant="ghost" onClick={() => setProfile(false)}>
+                  <X className="size-4" /> Close
+                </Button>
+              </div>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {/* Center-Up Dock Navbar matching Dashboard, Tasks, Chat, Projects, 3D World */}
+      <nav className="ff-dock" aria-label="Main navigation" data-active="0">
+        <span className="ff-dock-indicator" />
+        <Button
+          variant="navigation"
+          className="ff-nav-button"
+          onClick={() => navigate({ to: "/dashboard" })}
+        >
+          <Home strokeWidth={1.8} />
+          <span>Home</span>
+        </Button>
+        <Button
+          variant="navigation"
+          className="ff-nav-button"
+          onClick={() => navigate({ to: "/tasks" })}
+        >
+          <CheckSquare strokeWidth={1.8} />
+          <span>Tasks</span>
+        </Button>
+        <Button
+          variant="navigation"
+          className="ff-nav-button"
+          onClick={() => navigate({ to: "/chat" })}
+        >
+          <MessageSquare strokeWidth={1.8} />
+          <span>Chat</span>
+        </Button>
+        <Button
+          variant="navigation"
+          className="ff-nav-button"
+          onClick={() => navigate({ to: "/projects" })}
+        >
+          <FolderGit2 strokeWidth={1.8} />
+          <span>Projects</span>
+        </Button>
+        <Button
+          variant="navigation"
+          className="ff-nav-button"
+          onClick={() => navigate({ to: "/world" })}
+        >
+          <Globe2 strokeWidth={1.8} />
+          <span>3D World</span>
+        </Button>
+      </nav>
+
+      {/* Main Container Shell */}
+      <GoalsDiscoveryContent />
     </div>
   );
 }

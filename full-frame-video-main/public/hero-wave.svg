@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 900" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="upperSweep" x1="0%" y1="0%" x2="85%" y2="75%">
+      <stop offset="0%" stop-color="#F8FBFF" stop-opacity="0.95"/>
+      <stop offset="52%" stop-color="#F5F7FC" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#E5EDFC" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="bottomWaveBack" x1="0%" y1="100%" x2="100%" y2="30%">
+      <stop offset="0%" stop-color="#E5EDFC" stop-opacity="0.65"/>
+      <stop offset="55%" stop-color="#CCDFF8" stop-opacity="0.82"/>
+      <stop offset="100%" stop-color="#B2D1F5" stop-opacity="0.88"/>
+    </linearGradient>
+    <linearGradient id="bottomWaveFront" x1="0%" y1="100%" x2="100%" y2="45%">
+      <stop offset="0%" stop-color="#F5F7FC" stop-opacity="0.92"/>
+      <stop offset="50%" stop-color="#E5EDFC" stop-opacity="0.86"/>
+      <stop offset="100%" stop-color="#CCDFF8" stop-opacity="0.9"/>
+    </linearGradient>
+    <linearGradient id="edgeHighlight" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#F8FBFF" stop-opacity="0.15"/>
+      <stop offset="45%" stop-color="#F8FBFF" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#F8FBFF" stop-opacity="0.25"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Large curved layer flowing from upper-left toward upper-center -->
+  <path
+    d="M0,0 L760,0 C620,170 430,300 240,420 C120,495 45,565 0,650 Z"
+    fill="url(#upperSweep)"
+  />
+  <path
+    d="M760,0 C620,170 430,300 240,420 C120,495 45,565 0,650"
+    fill="none"
+    stroke="url(#edgeHighlight)"
+    stroke-width="2"
+  />
+
+  <!-- Flowing bottom wave layers rising naturally toward the right edge -->
+  <path
+    d="M0,760 C290,715 580,775 910,670 C1160,590 1310,470 1440,395 L1440,900 L0,900 Z"
+    fill="url(#bottomWaveBack)"
+  />
+  <path
+    d="M0,760 C290,715 580,775 910,670 C1160,590 1310,470 1440,395"
+    fill="none"
+    stroke="url(#edgeHighlight)"
+    stroke-width="1.75"
+  />
+  <path
+    d="M0,835 C340,795 660,845 1010,745 C1220,685 1345,595 1440,545 L1440,900 L0,900 Z"
+    fill="url(#bottomWaveFront)"
+  />
+  <path
+    d="M0,835 C340,795 660,845 1010,745 C1220,685 1345,595 1440,545"
+    fill="none"
+    stroke="url(#edgeHighlight)"
+    stroke-width="1.5"
+  />
+</svg>

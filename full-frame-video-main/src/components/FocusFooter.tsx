@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import star from "@/assets/crystal-star.png";
+import { FocusFlowLogo } from "@/components/hero/FocusFlowNavbar";
 
 const XIcon = () => (
   <svg viewBox="0 0 24 24" className="h-5 w-5 fill-current"><path d="M18.9 2H22l-7.6 8.7L23 22h-6.8l-5.3-6.9L4.8 22H1.7l8.1-9.3L1 2h7l4.8 6.3L18.9 2Zm-1.2 18h1.9L7.4 3.9h-2L17.7 20Z" /></svg>
@@ -46,7 +47,7 @@ function InteractiveStar() {
         setT({ x: (e.clientX - r.left) / r.width - 0.5, y: (e.clientY - r.top) / r.height - 0.5 });
       }}
       onMouseLeave={() => setT({ x: 0, y: 0 })}
-      className="pointer-events-auto absolute -right-3 -top-8 sm:-right-4 sm:-top-10 xl:-right-6 xl:-top-12 z-30 w-28 cursor-pointer select-none xl:w-32"
+      className="pointer-events-auto absolute right-0 -top-8 sm:-right-4 sm:-top-10 xl:-right-6 xl:-top-12 z-30 w-24 sm:w-28 cursor-pointer select-none xl:w-32"
       style={{ perspective: 600 }}
     >
       <div className="animate-star-float overflow-visible">
@@ -69,15 +70,12 @@ export function FocusFooter() {
   const [sent, setSent] = useState(false);
 
   return (
-    <footer className="footer-bg relative w-full overflow-visible border-none px-6 pb-12 pt-24 font-sans text-ink lg:px-12 lg:pt-32 lg:pb-16 min-h-[660px]">
+    <footer className="footer-bg relative w-full overflow-x-clip border-none px-4 sm:px-6 pb-12 pt-20 font-sans text-ink lg:px-12 lg:pt-32 lg:pb-16 min-h-[660px]">
       <div className="mx-auto grid max-w-[1400px] gap-14 lg:grid-cols-[1.6fr_0.8fr_0.8fr_0.8fr_2fr] lg:gap-10">
         {/* Brand */}
         <div className="pt-2">
-          <a href="/" className="flex items-center gap-4">
-            <Sparkle className="h-7 w-7 drop-shadow-[0_0_8px_var(--electric)]" />
-            <span className="font-display text-2xl tracking-tight">
-              Focus<span className="text-electric">Flow</span>
-            </span>
+          <a href="/" className="inline-flex items-center">
+            <FocusFlowLogo iconClassName="h-7 w-auto shrink-0" textClassName="text-2xl" />
           </a>
           <p className="mt-5 max-w-xs text-sm leading-relaxed text-slate-ff">
             Your student life, in one flow.
@@ -126,7 +124,7 @@ export function FocusFooter() {
                 onSubmit={(e) => { e.preventDefault(); if (email) setSent(true); }}
                 className="mt-8 flex items-center gap-3 rounded-full border border-white/60 bg-white/80 py-1 pl-4 pr-1 shadow-[inset_0_1px_3px_var(--line)]"
               >
-                <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 fill-none stroke-electric" strokeWidth="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+                <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0 fill-none stroke-electric" strokeWidth="1.8"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></svg>
                 <input
                   type="email"
                   required
@@ -136,7 +134,7 @@ export function FocusFooter() {
                   className="min-w-0 flex-1 bg-transparent text-xs sm:text-[13px] outline-none placeholder:text-slate-ff"
                 />
                 <button aria-label="Subscribe" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-ink text-white shadow-[0_8px_20px_-4px_var(--electric)] transition-transform hover:scale-105">
-                  <svg viewBox="0 0 24 24" className="h-4 w-4 fill-none stroke-current" strokeWidth="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                  <svg viewBox="0 0 24 24" className="h-4 w-4 fill-none stroke-current" strokeWidth="2"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
                 </button>
               </form>
             </div>
@@ -153,9 +151,9 @@ export function FocusFooter() {
           <path d="M80 2 H180" stroke="var(--electric)" strokeWidth="3" vectorEffect="non-scaling-stroke" />
           <path d="M1600 148 H1700" stroke="var(--electric)" strokeWidth="3" vectorEffect="non-scaling-stroke" />
         </svg>
-        <div className="relative flex h-full flex-col items-start justify-end gap-3 px-10 pb-7 sm:flex-row sm:items-end sm:justify-between lg:px-16">
-          <p className="text-sm font-medium text-slate-ff">© 2026 FocusFlow</p>
-          <div className="flex items-center gap-6 font-display text-[10px] tracking-[0.15em] text-slate-ff">
+        <div className="relative flex h-full flex-col items-start justify-end gap-3 px-6 pb-6 sm:px-10 sm:pb-7 sm:flex-row sm:items-end sm:justify-between lg:px-16">
+          <p className="text-xs sm:text-sm font-medium text-slate-ff">© 2026 FocusFlow</p>
+          <div className="flex flex-wrap items-center gap-4 sm:gap-6 font-display text-[9px] sm:text-[10px] tracking-[0.15em] text-slate-ff">
             <a href="#" className="hover:text-electric transition-colors">PRIVACY</a><span className="h-4 w-px bg-slate-ff/30" />
             <a href="#" className="hover:text-electric transition-colors">TERMS</a><span className="h-4 w-px bg-slate-ff/30" />
             <a href="#" className="hover:text-electric transition-colors">SECURITY</a>

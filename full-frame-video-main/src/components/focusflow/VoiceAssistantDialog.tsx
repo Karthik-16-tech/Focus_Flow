@@ -28,6 +28,7 @@ import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { type Task, type CalendarEvent } from './data';
 import { Mascot } from './mascot';
+import { processVoiceCommand, type ProfileData, defaultProfileData } from '@/lib/voiceEngine';
 
 interface VoiceAssistantDialogProps {
   open: boolean;
@@ -39,6 +40,10 @@ interface VoiceAssistantDialogProps {
   events: CalendarEvent[];
   onStartFocus: () => void;
   isFocusRunning?: boolean;
+  profileData?: ProfileData;
+  onUpdateProfile?: (data: Partial<ProfileData>) => void;
+  onNavigateTab?: (tab: number) => void;
+  currentTab?: number;
 }
 
 interface ChatMessage {
@@ -47,8 +52,6 @@ interface ChatMessage {
   text: string;
   timestamp: string;
 }
-
-const GEMINI_API_KEY = (import.meta.env['VITE_GEMINI_API_KEY'] as string | undefined) || '';
 
 export function VoiceAssistantDialog({
   open,
@@ -60,12 +63,16 @@ export function VoiceAssistantDialog({
   events,
   onStartFocus,
   isFocusRunning = false,
+  profileData,
+  onUpdateProfile,
+  onNavigateTab,
+  currentTab = 0,
 }: VoiceAssistantDialogProps) {
   const [messages, setMessages] = useState<ChatMessage[]>(() => [
     {
       id: 'welcome',
       sender: 'assistant',
-      text: "Hey Karthik! I'm your FocusFlow AI assistant. Ask me anything or let's plan your study day.",
+      text: "Hi Karthik, I'm your personal assistant. I can help you manage your studies, tasks, goals, projects, and daily routine. What would you like to do today?",
       timestamp: 'Just now',
     },
   ]);
@@ -184,7 +191,7 @@ export function VoiceAssistantDialog({
       stopSpeaking();
       const recognition = new SpeechRecognition();
       recognition.continuous = false;
-      recognition.interimResults = false;
+      recognition.interimResults = true;
       recognition.lang = 'en-US';
 
       recognition.onstart = () => {
@@ -193,10 +200,19 @@ export function VoiceAssistantDialog({
       };
 
       recognition.onresult = (event: any) => {
-        const transcript = event.results[0]?.[0]?.transcript;
+        let transcript = '';
+        let isFinal = false;
+        for (let i = 0; i < event.results.length; i++) {
+          transcript += event.results[i][0].transcript;
+          if (event.results[i].isFinal) {
+            isFinal = true;
+          }
+        }
         if (transcript) {
           setInputText(transcript);
-          handleSendMessage(transcript);
+        }
+        if (isFinal && transcript.trim()) {
+          handleSendMessage(transcript.trim());
         }
       };
 
@@ -335,20 +351,43 @@ RULES:
     setMessages(prev => [...prev, userMsg]);
     setIsLoading(true);
 
-    const lower = text.toLowerCase();
-    if (lower.startsWith('add task') || lower.startsWith('add ') || lower.includes('remind me to')) {
-      const taskTitle = text
-        .replace(/^(add task|add|remind me to)\s*/i, '')
-        .replace(/to my tasks?/i, '')
-        .trim();
-      if (taskTitle) {
-        onAddTask(taskTitle, 'Today · Assigned by AI');
-        toast.success(`Task added: "${taskTitle}"`);
-      }
-    }
-
     try {
-      const aiReply = await callGemini(text);
+      const result = await processVoiceCommand(text, {
+        currentTab,
+        profile: profileData || defaultProfileData,
+        tasks: tasks,
+        events: events,
+      });
+
+      // 1. Navigation handling
+      if (result.navigateTab !== undefined) {
+        if (onNavigateTab) {
+          onNavigateTab(result.navigateTab);
+        }
+      }
+
+      // 2. Profile updates
+      if (result.updatedProfile && onUpdateProfile) {
+        onUpdateProfile(result.updatedProfile);
+        toast.success("Profile updated!");
+      }
+
+      // 3. Task creation
+      if (result.createdTask) {
+        onAddTask(result.createdTask.title, result.createdTask.due || 'Today · High Priority');
+        toast.success(`Task created: "${result.createdTask.title}"`);
+      }
+
+      // 4. Task completion
+      if (result.completedTaskId) {
+        const found = tasks.find(t => String(t.id) === String(result.completedTaskId));
+        if (found) {
+          onToggleTask(found);
+          toast.success(`Task completed: "${found.title}"`);
+        }
+      }
+
+      const aiReply = result.speechResponse;
       const aiMsg: ChatMessage = {
         id: crypto.randomUUID(),
         sender: 'assistant',
@@ -357,8 +396,8 @@ RULES:
       };
       setMessages(prev => [...prev, aiMsg]);
       speakText(aiReply);
-    } catch (err) {
-      const fallback = "Karthik, let's pick your top task and start with 25 minutes of deep focus!";
+    } catch {
+      const fallback = "Karthik, I'm right here with you! Let me know if you want to check your tasks, update your profile, or explore your goals.";
       setMessages(prev => [
         ...prev,
         {
@@ -477,10 +516,10 @@ RULES:
           </div>
         </div>
 
-        {/* Main Grid Content - Height 430px */}
-        <div className="grid grid-cols-1 md:grid-cols-12 h-[430px] overflow-hidden">
-          {/* LEFT SIDE: Same Spline 3D Model used in tasks page */}
-          <div className="md:col-span-5 relative flex flex-col items-center justify-between p-3.5 bg-gradient-to-b from-white/70 via-slate-50/50 to-blue-50/30 dark:from-slate-900/50 dark:to-slate-950/70 border-r border-white/80 overflow-hidden">
+        {/* Main Grid Content - Height 430px on desktop, flex column on mobile */}
+        <div className="grid grid-cols-1 md:grid-cols-12 h-[480px] md:h-[430px] overflow-hidden">
+          {/* LEFT SIDE: Same Spline 3D Model used in tasks page (hidden on mobile to give full space to chat/plan) */}
+          <div className="hidden md:flex md:col-span-5 relative flex-col items-center justify-between p-3.5 bg-gradient-to-b from-white/70 via-slate-50/50 to-blue-50/30 dark:from-slate-900/50 dark:to-slate-950/70 border-r border-white/80 overflow-hidden">
             {/* Ambient Animated Sound Wave Aura */}
             <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
               <div

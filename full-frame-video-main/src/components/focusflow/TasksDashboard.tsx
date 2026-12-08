@@ -1,17 +1,28 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
+import { FocusFlowLogo } from '@/components/hero/FocusFlowNavbar';
 import gsap from 'gsap';
 import {
   ArrowLeft,
   ArrowRight,
+  Award,
   Bell,
+  Bookmark,
   BookOpen,
+  Calendar,
   CalendarDays,
   Check,
   CheckSquare,
+  ChevronDown,
   ChevronRight,
+  CircleCheck,
   Clock3,
+  Code,
+  Database,
   FileText,
+  Flame,
+  FolderGit2,
+  Globe,
   Home,
   Laptop,
   MessageCircle,
@@ -26,6 +37,9 @@ import {
   Target,
   Timer,
   TrendingUp,
+  Trophy,
+  Users,
+  Wifi,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -39,6 +53,8 @@ import { toast } from 'sonner';
 import { Mascot } from './mascot';
 import { Timeline } from './timeline';
 import { VoiceAssistantDialog } from './VoiceAssistantDialog';
+import { GoalsDiscoveryContent } from './GoalsDiscoveryDashboard';
+import { getTimeGreeting } from './FocusFlow';
 import {
   completionStats,
   demoTasks,
@@ -76,8 +92,182 @@ function Sparkle() {
   );
 }
 
+interface CalendarGridEvent {
+  id: string;
+  dayIndex: number; // 0=Sun, 1=Mon, ..., 6=Sat
+  timeRange: string;
+  title: string;
+  category: 'blue' | 'cyan' | 'pink' | 'purple' | 'violet';
+  icon: 'laptop' | 'doc' | 'db' | 'code' | 'flask' | 'book';
+  startSlot: number; // 0 = 08:00, 1 = 09:00, etc.
+  durationSlots: number; // in hours
+}
+
+const CALENDAR_HOURS = [
+  '08:00', '09:00', '10:00', '11:00', '12:00',
+  '13:00', '14:00', '15:00', '16:00', '17:00',
+  '18:00', '19:00', '20:00'
+];
+
+const CALENDAR_DAYS = [
+  { name: 'SUN', date: '12', dayIndex: 0 },
+  { name: 'MON', date: '13', dayIndex: 1 },
+  { name: 'TUE', date: '14', dayIndex: 2 },
+  { name: 'WED', date: '15', dayIndex: 3 },
+  { name: 'THU', date: '16', dayIndex: 4 },
+  { name: 'FRI', date: '17', dayIndex: 5 },
+  { name: 'SAT', date: '18', dayIndex: 6 },
+];
+
+const CALENDAR_GRID_EVENTS: CalendarGridEvent[] = [
+  // Mon (dayIndex: 1)
+  {
+    id: 'cg-1',
+    dayIndex: 1,
+    timeRange: '09:00 – 10:30',
+    title: 'Computer Networks',
+    category: 'cyan',
+    icon: 'laptop',
+    startSlot: 1, // 09:00
+    durationSlots: 1.5,
+  },
+  {
+    id: 'cg-2',
+    dayIndex: 1,
+    timeRange: '10:30 – 11:30',
+    title: 'CN Assignment',
+    category: 'cyan',
+    icon: 'doc',
+    startSlot: 2.5, // 10:30
+    durationSlots: 1,
+  },
+  {
+    id: 'cg-3',
+    dayIndex: 1,
+    timeRange: '11:30 – 12:30',
+    title: 'Database Systems',
+    category: 'pink',
+    icon: 'db',
+    startSlot: 3.5, // 11:30
+    durationSlots: 1,
+  },
+  {
+    id: 'cg-4',
+    dayIndex: 1,
+    timeRange: '14:00 – 15:00',
+    title: 'Algorithms Practice',
+    category: 'purple',
+    icon: 'code',
+    startSlot: 6, // 14:00
+    durationSlots: 1,
+  },
+  // Wed (dayIndex: 3)
+  {
+    id: 'cg-5',
+    dayIndex: 3,
+    timeRange: '09:30 – 10:30',
+    title: 'Algorithms Analysis',
+    category: 'purple',
+    icon: 'code',
+    startSlot: 1.5, // 09:30
+    durationSlots: 1,
+  },
+  {
+    id: 'cg-6',
+    dayIndex: 3,
+    timeRange: '11:00 – 12:00',
+    title: 'DBMS Lab Record',
+    category: 'pink',
+    icon: 'flask',
+    startSlot: 3, // 11:00
+    durationSlots: 1,
+  },
+  // Fri (dayIndex: 5)
+  {
+    id: 'cg-7',
+    dayIndex: 5,
+    timeRange: '09:00 – 11:00',
+    title: 'GATE Practice',
+    category: 'purple',
+    icon: 'book',
+    startSlot: 1, // 09:00
+    durationSlots: 2,
+  },
+];
+
+const GOAL_OPPORTUNITIES = [
+  {
+    id: 'goal-1',
+    title: 'Smart India Hackathon 2026',
+    organizer: 'Ministry of Education, Govt of India',
+    deadline: 'Oct 31, 2026',
+    team: '2–6 Members',
+    badge: 'Government Initiative',
+    badgeType: 'gov',
+    description: 'Build high-impact digital solutions addressing nationwide public infrastructure challenges.',
+    progress: 75,
+  },
+  {
+    id: 'goal-2',
+    title: 'Sustainability Innovation Challenge',
+    organizer: 'Clean Energy & Green Tech Foundation',
+    deadline: 'Nov 18, 2026',
+    team: '2–5 Members',
+    badge: 'Open Challenge',
+    badgeType: 'open',
+    description: 'Design practical circular economy and carbon tracking prototypes for modern campuses.',
+    progress: 40,
+  },
+  {
+    id: 'goal-3',
+    title: 'National Level Tech Hackathon',
+    organizer: 'MIT AI & Robotics Lab',
+    deadline: 'Dec 01, 2026',
+    team: '2–4 Members',
+    badge: 'National Challenge',
+    badgeType: 'nat',
+    description: 'Compete in high-frequency algorithmic engineering and next-gen agentic workflows.',
+    progress: 90,
+  },
+];
+
 export function TasksDashboard({ onNavigateHome }: { onNavigateHome?: () => void }) {
   const navigate = useNavigate();
+  const greetingRef = useRef<HTMLElement>(null);
+  const [greeting, setGreeting] = useState(() => getTimeGreeting());
+
+  useEffect(() => {
+    setGreeting(getTimeGreeting());
+  }, []);
+
+  useEffect(() => {
+    if (!greetingRef.current || typeof window === 'undefined') return;
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReducedMotion) return;
+
+    const items = greetingRef.current.children;
+    const ctx = gsap.context(() => {
+      gsap.fromTo(
+        items,
+        {
+          opacity: 0,
+          y: 28,
+          filter: 'blur(8px)',
+        },
+        {
+          opacity: 1,
+          y: 0,
+          filter: 'blur(0px)',
+          duration: 0.85,
+          stagger: 0.15,
+          ease: 'power3.out',
+          clearProps: 'transform,opacity,filter',
+        }
+      );
+    }, greetingRef);
+
+    return () => ctx.revert();
+  }, []);
   const [tasks, setTasks] = useState<Task[]>(() => {
     return demoTasks.map(t => ({ ...t }));
   });
@@ -118,6 +308,9 @@ export function TasksDashboard({ onNavigateHome }: { onNavigateHome?: () => void
   const [busy, setBusy] = useState(false);
   const [chatInput, setChatInput] = useState('');
   const [voiceAssistantQuery, setVoiceAssistantQuery] = useState('');
+  const [rightSectionTab, setRightSectionTab] = useState<'tasks' | 'calendar' | 'goals'>('tasks');
+  const [calViewMode, setCalViewMode] = useState<'Week' | 'Month' | 'Agenda'>('Week');
+  const [selectedCalDay, setSelectedCalDay] = useState(1); // Mon by default
 
   function handleAddTaskFromDialog(taskTitle: string, dueLabel?: string) {
     const record: Task = {
@@ -305,10 +498,7 @@ export function TasksDashboard({ onNavigateHome }: { onNavigateHome?: () => void
           className="ff-brand"
           aria-label="FocusFlow dashboard"
         >
-          <Sparkle />
-          <span>
-            Focus<span className="text-primary">Flow</span>
-          </span>
+          <FocusFlowLogo />
         </Link>
       </header>
 
@@ -334,14 +524,6 @@ export function TasksDashboard({ onNavigateHome }: { onNavigateHome?: () => void
         <Button
           variant="navigation"
           className="ff-nav-button"
-          onClick={() => handleNavigate('/calendar')}
-        >
-          <CalendarDays strokeWidth={1.8} />
-          <span>Calendar</span>
-        </Button>
-        <Button
-          variant="navigation"
-          className="ff-nav-button"
           onClick={() => handleNavigate('/chat')}
         >
           <MessageSquare strokeWidth={1.8} />
@@ -350,10 +532,18 @@ export function TasksDashboard({ onNavigateHome }: { onNavigateHome?: () => void
         <Button
           variant="navigation"
           className="ff-nav-button"
-          onClick={() => handleNavigate('/goals')}
+          onClick={() => handleNavigate('/projects')}
         >
-          <Target strokeWidth={1.8} />
-          <span>Goals</span>
+          <FolderGit2 strokeWidth={1.8} />
+          <span>Projects</span>
+        </Button>
+        <Button
+          variant="navigation"
+          className="ff-nav-button"
+          onClick={() => handleNavigate('/world')}
+        >
+          <Globe strokeWidth={1.8} />
+          <span>3D World</span>
         </Button>
       </nav>
 
@@ -361,8 +551,8 @@ export function TasksDashboard({ onNavigateHome }: { onNavigateHome?: () => void
       <div className="dashboard">
         {/* Left Column */}
         <div className="left-column">
-          <section className="greeting">
-            <p className="eyebrow">Good morning,</p>
+          <section ref={greetingRef} className="greeting">
+            <p className="eyebrow">{greeting.text}</p>
             <h1>Karthik</h1>
             <p className="tagline">Same dreams. Better plans.</p>
           </section>
@@ -515,169 +705,373 @@ export function TasksDashboard({ onNavigateHome }: { onNavigateHome?: () => void
           </div>
         </div>
 
-        {/* Right Column */}
-        <div className="right-column">
-          <section className="glass schedule-panel">
-            <div className="schedule-info">
-              <div className="schedule-tabs">
-                {(['Today', 'Week'] as const).map(t => (
-                  <Button
-                    key={t}
-                    variant="ghost"
-                    className={`schedule-tab ${tab === t ? 'selected' : ''}`}
-                    onClick={() => setTab(t)}
-                  >
-                    {t}
-                  </Button>
-                ))}
-              </div>
-              {tab === 'Today' ? (
-                <>
-                  <Button
-                    variant="ghost"
-                    className="class-tile"
-                    onClick={() => open('plan')}
-                  >
-                    <span className="class-icon">
-                      <Laptop />
-                    </span>
-                    <span>
-                      <strong>{currentEvent?.title ?? 'Computer Networks'}</strong>
-                      <small>Class · Block 1</small>
-                    </span>
-                    <ChevronRight className="tile-chevron" />
-                  </Button>
-                  <p className="class-time">
-                    <Clock3 />
-                    9:00 – 12:00
-                  </p>
-                  <p className="class-subtitle">{timelineSteps[active]?.title || 'Lecture'}</p>
-                </>
-              ) : (
-                <div className="week-agenda">
-                  <div>
-                    <span>Mon · Computer Networks</span>
-                    <small>9:00 AM</small>
-                  </div>
-                  <div>
-                    <span>Tue · Database Systems</span>
-                    <small>10:15 AM</small>
-                  </div>
-                  <div>
-                    <span>Wed · Software Engineering</span>
-                    <small>1:30 PM</small>
-                  </div>
-                  <div>
-                    <span>Thu · Design Lab</span>
-                    <small>11:00 AM</small>
-                  </div>
-                </div>
-              )}
+        {/* Right Column Wrapped in One Premium Soft-Ceramic Floating Container */}
+        <div className="tasks-ceramic-right-container">
+          {/* Top 3-Tab Switcher: Tasks, Calendar, Goals */}
+          <div className="tasks-container-tab-header">
+            <div className="tasks-container-tabs-pill">
+              <button
+                type="button"
+                className={`tasks-container-tab-btn ${rightSectionTab === 'tasks' ? 'active' : ''}`}
+                onClick={() => setRightSectionTab('tasks')}
+                aria-label="Tasks view"
+              >
+                <CheckSquare size={13.5} />
+                <span>Tasks</span>
+              </button>
+              <button
+                type="button"
+                className={`tasks-container-tab-btn ${rightSectionTab === 'calendar' ? 'active' : ''}`}
+                onClick={() => setRightSectionTab('calendar')}
+                aria-label="Calendar view"
+              >
+                <CalendarDays size={13.5} />
+                <span>Calendar</span>
+              </button>
+              <button
+                type="button"
+                className={`tasks-container-tab-btn ${rightSectionTab === 'goals' ? 'active' : ''}`}
+                onClick={() => setRightSectionTab('goals')}
+                aria-label="Goals view"
+              >
+                <Target size={13.5} />
+                <span>Goals</span>
+              </button>
             </div>
-            <Timeline
-              active={active}
-              time={clock}
-              onSelect={i => {
-                manualUntil.current = Date.now() + 20000;
-                setActive(i);
-              }}
-            />
-          </section>
-
-          <div className="middle-row">
-            <section className="glass actions-panel">
-              <div className="panel-header">
-                <h2>Quick Actions</h2>
-                <Button variant="ghost" className="section-link" onClick={() => open('plan')}>
-                  See all <ArrowRight />
-                </Button>
-              </div>
-              <div className="actions-grid">
-                <Button variant="ghost" className="action-button" onClick={() => open('task')}>
-                  <Plus />
-                  Add Task
-                </Button>
-                <Button
-                  variant="ghost"
-                  className="action-button"
-                  onClick={() => open('assignment')}
-                >
-                  <FileText />
-                  Add Assignment
-                </Button>
-                <Button variant="ghost" className="action-button" onClick={() => open('event')}>
-                  <CalendarDays />
-                  Create Event
-                </Button>
-                <Button variant="ghost" className="action-button" onClick={toggleFocus}>
-                  {running ? <Pause /> : <Play />}
-                  {running ? 'Pause Focus' : 'Start Focus'}
-                </Button>
-              </div>
-            </section>
-
-            <section className="glass tasks-panel">
-              <div className="panel-header">
-                <h2>Today's Tasks</h2>
-                <Button variant="ghost" className="section-link" onClick={() => open('tasks')}>
-                  View all <ArrowRight />
-                </Button>
-              </div>
-              {taskRows()}
-            </section>
           </div>
 
-          <section className="glass weekly-panel">
-            <div className="panel-header">
-              <h2 className="display">This Week</h2>
-              <select
-                className="metric-select"
-                aria-label="Weekly chart metric"
-                value={metric}
-                onChange={e => setMetric(e.target.value)}
-              >
-                <option>Study Time</option>
-                <option>Completed Tasks</option>
-              </select>
-            </div>
-            <div className="weekly-chart">
-              <div className="chart-grid" />
-              {days.map((day, i) => (
-                <div className="bar-column" key={day}>
-                  <div
-                    className="chart-bar"
-                    tabIndex={0}
-                    aria-label={`${day}: ${(values[i] ?? 0).toFixed(1)} ${metric === 'Study Time' ? 'hours' : 'tasks'}`}
-                    style={{
-                      height: `${Math.max(12, Math.min(92, ((values[i] ?? 0) / Math.max(6, ...values)) * 92))}px`,
-                    }}
-                  >
-                    <span className="bar-tooltip">
-                      {(values[i] ?? 0).toFixed(1)}
-                      {metric === 'Study Time' ? 'h' : ' tasks'}
-                    </span>
+          {/* TAB 1: Tasks (Current Layout) */}
+          {rightSectionTab === 'tasks' && (
+            <div className="right-column">
+              <section className="glass schedule-panel">
+                <div className="schedule-info">
+                  <div className="schedule-tabs">
+                    {(['Today', 'Week'] as const).map(t => (
+                      <Button
+                        key={t}
+                        variant="ghost"
+                        className={`schedule-tab ${tab === t ? 'selected' : ''}`}
+                        onClick={() => setTab(t)}
+                      >
+                        {t}
+                      </Button>
+                    ))}
                   </div>
-                  <small>{day}</small>
+                  {tab === 'Today' ? (
+                    <>
+                      <Button
+                        variant="ghost"
+                        className="class-tile"
+                        onClick={() => open('plan')}
+                      >
+                        <span className="class-icon">
+                          <Laptop />
+                        </span>
+                        <span>
+                          <strong>{currentEvent?.title ?? 'Computer Networks'}</strong>
+                          <small>Class · Block 1</small>
+                        </span>
+                        <ChevronRight className="tile-chevron" />
+                      </Button>
+                      <p className="class-time">
+                        <Clock3 />
+                        9:00 – 12:00
+                      </p>
+                      <p className="class-subtitle">{timelineSteps[active]?.title || 'Lecture'}</p>
+                    </>
+                  ) : (
+                    <div className="week-agenda">
+                      <div>
+                        <span>Mon · Computer Networks</span>
+                        <small>9:00 AM</small>
+                      </div>
+                      <div>
+                        <span>Tue · Database Systems</span>
+                        <small>10:15 AM</small>
+                      </div>
+                      <div>
+                        <span>Wed · Software Engineering</span>
+                        <small>1:30 PM</small>
+                      </div>
+                      <div>
+                        <span>Thu · Design Lab</span>
+                        <small>11:00 AM</small>
+                      </div>
+                    </div>
+                  )}
                 </div>
-              ))}
-              <div className="axis-labels">
-                {[6, 4, 2, 0].map(n => (
-                  <span key={n}>
-                    {n}
-                    {metric === 'Study Time' ? 'h' : ''}
-                  </span>
-                ))}
+                <Timeline
+                  active={active}
+                  time={clock}
+                  onSelect={i => {
+                    manualUntil.current = Date.now() + 20000;
+                    setActive(i);
+                  }}
+                />
+              </section>
+
+              <div className="middle-row">
+                <section className="glass actions-panel">
+                  <div className="panel-header">
+                    <h2>Quick Actions</h2>
+                    <Button variant="ghost" className="section-link" onClick={() => open('plan')}>
+                      See all <ArrowRight />
+                    </Button>
+                  </div>
+                  <div className="actions-grid">
+                    <Button variant="ghost" className="action-button" onClick={() => open('task')}>
+                      <Plus />
+                      Add Task
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      className="action-button"
+                      onClick={() => open('assignment')}
+                    >
+                      <FileText />
+                      Add Assignment
+                    </Button>
+                    <Button variant="ghost" className="action-button" onClick={() => open('event')}>
+                      <CalendarDays />
+                      Create Event
+                    </Button>
+                    <Button variant="ghost" className="action-button" onClick={toggleFocus}>
+                      {running ? <Pause /> : <Play />}
+                      {running ? 'Pause Focus' : 'Start Focus'}
+                    </Button>
+                  </div>
+                </section>
+
+                <section className="glass tasks-panel">
+                  <div className="panel-header">
+                    <h2>Today's Tasks</h2>
+                    <Button variant="ghost" className="section-link" onClick={() => open('tasks')}>
+                      View all <ArrowRight />
+                    </Button>
+                  </div>
+                  {taskRows()}
+                </section>
+              </div>
+
+              <section className="glass weekly-panel">
+                <div className="panel-header">
+                  <h2 className="display">This Week</h2>
+                  <select
+                    className="metric-select"
+                    aria-label="Weekly chart metric"
+                    value={metric}
+                    onChange={e => setMetric(e.target.value)}
+                  >
+                    <option>Study Time</option>
+                    <option>Completed Tasks</option>
+                  </select>
+                </div>
+                <div className="weekly-chart">
+                  <div className="chart-grid" />
+                  {days.map((day, i) => (
+                    <div className="bar-column" key={day}>
+                      <div
+                        className="chart-bar"
+                        tabIndex={0}
+                        aria-label={`${day}: ${(values[i] ?? 0).toFixed(1)} ${metric === 'Study Time' ? 'hours' : 'tasks'}`}
+                        style={{
+                          height: `${Math.max(12, Math.min(92, ((values[i] ?? 0) / Math.max(6, ...values)) * 92))}px`,
+                        }}
+                      >
+                        <span className="bar-tooltip">
+                          {(values[i] ?? 0).toFixed(1)}
+                          {metric === 'Study Time' ? 'h' : ' tasks'}
+                        </span>
+                      </div>
+                      <small>{day}</small>
+                    </div>
+                  ))}
+                  <div className="axis-labels">
+                    {[6, 4, 2, 0].map(n => (
+                      <span key={n}>
+                        {n}
+                        {metric === 'Study Time' ? 'h' : ''}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+                <p className="weekly-quote">
+                  <Sparkles />
+                  Small steps every day lead to big results.
+                </p>
+                <svg className="quote-wave" viewBox="0 0 250 65" preserveAspectRatio="none" aria-hidden="true">
+                  <path d="M0 65 Q60 70 110 35 T200 25 T250 0 V65Z" fill="var(--accent)" />
+                  <path d="M0 57 C55 63 65 29 115 30 S195 56 250 13" stroke="var(--violet)" strokeWidth="1.5" fill="none" />
+                </svg>
+              </section>
+            </div>
+          )}
+
+          {/* TAB 2: Calendar (Interactive Weekly Time Grid & Today's Schedule - Pixel-matched to Image) */}
+          {rightSectionTab === 'calendar' && (
+            <div className="tasks-calendar-box-view">
+              {/* Calendar Header Row */}
+              <div className="tasks-cal-top-row">
+                <div className="tasks-cal-title-wrap">
+                  <div className="tasks-cal-icon-badge">
+                    <Calendar size={18} strokeWidth={2.2} />
+                  </div>
+                  <div>
+                    <h2>Calendar</h2>
+                    <p>Plan, track and stay consistent.</p>
+                  </div>
+                </div>
+
+                <div className="tasks-cal-view-pills">
+                  {(['Week', 'Month', 'Agenda'] as const).map(mode => (
+                    <button
+                      key={mode}
+                      type="button"
+                      className={`tasks-cal-view-pill ${calViewMode === mode ? 'active' : ''}`}
+                      onClick={() => setCalViewMode(mode)}
+                    >
+                      {mode}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Calendar Unified Grid Wrap: Month picker + Day headers + Weekly Time Grid */}
+              <div className="tasks-cal-unified-grid-wrap">
+                {/* Header Row: Month picker on left + 7 Day headers aligned over columns */}
+                <div className="tasks-cal-grid-header">
+                  <div className="tasks-cal-month-col">
+                    <button type="button" className="tasks-cal-month-btn">
+                      <span>Oct 2026</span>
+                      <ChevronDown size={13} className="text-slate-400" />
+                    </button>
+                    <span className="tasks-cal-week-label">Week 42</span>
+                  </div>
+
+                  {CALENDAR_DAYS.map(d => (
+                    <button
+                      key={d.name}
+                      type="button"
+                      className={`tasks-cal-day-header-cell ${selectedCalDay === d.dayIndex ? 'active' : ''}`}
+                      onClick={() => setSelectedCalDay(d.dayIndex)}
+                    >
+                      <span className="tasks-cal-day-name">{d.name}</span>
+                      <span className="tasks-cal-day-num">{d.date}</span>
+                    </button>
+                  ))}
+                </div>
+
+                {/* Grid Body: 12 hour intervals (08:00 to 20:00) */}
+                <div className="tasks-cal-grid-body">
+                  {/* Left Column: Hours (08:00 to 20:00) */}
+                  <div className="tasks-cal-time-col">
+                    {CALENDAR_HOURS.slice(0, 13).map(hour => (
+                      <div key={hour} className="tasks-cal-time-slot">
+                        <span>{hour}</span>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* 7 Day Columns with Event Cards */}
+                  {CALENDAR_DAYS.map(day => {
+                    const dayEvents = CALENDAR_GRID_EVENTS.filter(e => e.dayIndex === day.dayIndex);
+                    return (
+                      <div key={day.name} className="tasks-cal-day-column">
+                        {/* 12 Background slot intervals */}
+                        {Array.from({ length: 12 }).map((_, idx) => (
+                          <div key={idx} className="tasks-cal-day-slot" />
+                        ))}
+
+                        {/* Event Cards placed at precise time slots */}
+                        {dayEvents.map(event => (
+                          <div
+                            key={event.id}
+                            className={`tasks-cal-card tasks-cal-card-${event.category}`}
+                            style={{
+                              top: `calc(${event.startSlot} * var(--cal-slot-height, 38px) + 2px)`,
+                              height: `calc(${event.durationSlots} * var(--cal-slot-height, 38px) - 4px)`,
+                            }}
+                            onClick={() => open('plan')}
+                            title={`${event.title} (${event.timeRange})`}
+                          >
+                            <div className="tasks-cal-card-header">
+                              {event.icon === 'laptop' && <Laptop size={11} className="shrink-0" />}
+                              {event.icon === 'doc' && <FileText size={11} className="shrink-0" />}
+                              {event.icon === 'db' && <Database size={11} className="shrink-0" />}
+                              {event.icon === 'code' && <Code size={11} className="shrink-0" />}
+                              {event.icon === 'flask' && <Sparkles size={11} className="shrink-0" />}
+                              {event.icon === 'book' && <BookOpen size={11} className="shrink-0" />}
+                              <span className="truncate">{event.timeRange}</span>
+                            </div>
+                            <strong className="tasks-cal-card-title truncate">{event.title}</strong>
+                          </div>
+                        ))}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Today's Schedule panel down the calendar inside the box */}
+              <div className="tasks-cal-schedule-panel">
+                <div className="flex items-center justify-between pb-2.5 border-b border-slate-200/60 mb-2.5">
+                  <div className="flex items-center gap-2">
+                    <span className="p-1 rounded-lg bg-blue-50 text-blue-600 border border-blue-200/60">
+                      <Clock3 size={13} />
+                    </span>
+                    <div>
+                      <h3 className="text-[12.5px] font-bold text-slate-900 leading-tight">Today's Class Schedule</h3>
+                      <p className="text-[10px] text-slate-500">Mon, Oct 13 · 3 sessions planned</p>
+                    </div>
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-[11px] font-semibold text-blue-600 hover:text-blue-700 hover:bg-blue-50/70 h-7 px-2.5 rounded-full"
+                    onClick={() => open('plan')}
+                  >
+                    Quick Focus <ArrowRight size={11} className="ml-1" />
+                  </Button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <div className="p-2.5 rounded-xl bg-sky-50/80 border border-sky-200/70 flex flex-col justify-between">
+                    <div>
+                      <span className="text-[9.5px] font-bold text-sky-700 uppercase tracking-wider block mb-0.5">09:00 – 10:30</span>
+                      <strong className="text-[11.5px] font-bold text-slate-900 block leading-tight">Computer Networks</strong>
+                      <span className="text-[10px] text-slate-600">Lecture · Block 1</span>
+                    </div>
+                    <span className="mt-2 text-[9.5px] font-semibold text-sky-700 bg-sky-100/80 px-1.5 py-0.5 rounded-md inline-block w-fit">In Progress</span>
+                  </div>
+
+                  <div className="p-2.5 rounded-xl bg-rose-50/80 border border-rose-200/70 flex flex-col justify-between">
+                    <div>
+                      <span className="text-[9.5px] font-bold text-rose-700 uppercase tracking-wider block mb-0.5">11:30 – 12:30</span>
+                      <strong className="text-[11.5px] font-bold text-slate-900 block leading-tight">Database Systems</strong>
+                      <span className="text-[10px] text-slate-600">Lab Practice</span>
+                    </div>
+                    <span className="mt-2 text-[9.5px] font-semibold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded-md inline-block w-fit">Upcoming</span>
+                  </div>
+
+                  <div className="p-2.5 rounded-xl bg-purple-50/80 border border-purple-200/70 flex flex-col justify-between">
+                    <div>
+                      <span className="text-[9.5px] font-bold text-purple-700 uppercase tracking-wider block mb-0.5">14:00 – 15:00</span>
+                      <strong className="text-[11.5px] font-bold text-slate-900 block leading-tight">Algorithms Practice</strong>
+                      <span className="text-[10px] text-slate-600">Problem Solving</span>
+                    </div>
+                    <span className="mt-2 text-[9.5px] font-semibold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded-md inline-block w-fit">Scheduled</span>
+                  </div>
+                </div>
               </div>
             </div>
-            <p className="weekly-quote">
-              <Sparkles />
-              Small steps every day lead to big results.
-            </p>
-            <svg className="quote-wave" viewBox="0 0 250 65" preserveAspectRatio="none" aria-hidden="true">
-              <path d="M0 65 Q60 70 110 35 T200 25 T250 0 V65Z" fill="var(--accent)" />
-              <path d="M0 57 C55 63 65 29 115 30 S195 56 250 13" stroke="var(--violet)" strokeWidth="1.5" fill="none" />
-            </svg>
-          </section>
+          )}
+
+          {/* TAB 3: Goals (Exact Goals Page UI inside the right liquid glass container, scrollable to see all features) */}
+          {rightSectionTab === 'goals' && (
+            <div className="tasks-goals-embedded-wrap">
+              <GoalsDiscoveryContent className="tasks-embedded-discovery" />
+            </div>
+          )}
         </div>
       </div>
 

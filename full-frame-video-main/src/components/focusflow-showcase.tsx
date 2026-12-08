@@ -44,7 +44,9 @@ export function FocusFlowShowcase() {
 
     const paint = () => {
       const offset = wrapFlowOffset(current, width);
-      scenes.forEach((scene, index) => gsap.set(scene, { x: offset + (index - 1) * width }));
+      scenes.forEach((scene, index) => {
+        scene.style.transform = `translate3d(${offset + (index - 1) * width}px, 0, 0)`;
+      });
       const path = reduced.matches ? frameCurve : flowFramePath((current / element.clientWidth) * 2.4, waveEnergy);
       paths?.forEach((item) => item.setAttribute("d", path));
     };
@@ -158,7 +160,12 @@ export function FocusFlowShowcase() {
         <svg className="flow-definitions" aria-hidden="true">
           <defs>
             <clipPath id="flow-frame" clipPathUnits="objectBoundingBox">
-              <path className="wave-path" transform="scale(.000833333 .001666667)" d={frameCurve} />
+              <path
+                className="wave-path"
+                transform="scale(.000833333 .001666667)"
+                d={frameCurve}
+                suppressHydrationWarning
+              />
             </clipPath>
           </defs>
         </svg>
@@ -175,7 +182,7 @@ export function FocusFlowShowcase() {
           ))}
         </div>
         <svg className="contour" viewBox="0 0 1200 600" preserveAspectRatio="none" aria-hidden="true">
-          <path className="wave-path" d={frameCurve} />
+          <path className="wave-path" d={frameCurve} suppressHydrationWarning />
         </svg>
       </div>
     </section>
@@ -194,6 +201,7 @@ function FlowScene({ duplicate }: { duplicate: boolean }) {
           width={1536}
           height={1024}
           loading={index < 2 ? "eager" : "lazy"}
+          decoding="async"
           fetchPriority={!duplicate && index === 0 ? "high" : "auto"}
           draggable={false}
         />

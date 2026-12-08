@@ -31,13 +31,13 @@ function DashboardRouteComponent() {
 
     gsap.fromTo(
       containerRef.current,
-      { opacity: 0, y: 14, filter: "blur(6px)" },
+      { opacity: 0, y: 10 },
       {
         opacity: 1,
         y: 0,
-        filter: "blur(0px)",
-        duration: 0.45,
-        ease: "power3.out",
+        duration: 0.4,
+        ease: "power2.out",
+        clearProps: "all",
       }
     );
   }, []);

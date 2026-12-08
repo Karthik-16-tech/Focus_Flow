@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
+import { FocusFlowLogo } from "@/components/hero/FocusFlowNavbar";
 import gsap from "gsap";
 import {
   ArrowLeft,
@@ -15,9 +16,12 @@ import {
   Clock,
   FileText,
   Flame,
+  FolderGit2,
+  Globe,
   Home,
   Medal,
   MessageSquare,
+  Mic,
   Plus,
   Sparkles,
   Target,
@@ -38,6 +42,16 @@ import { TasksDashboard } from "./TasksDashboard";
 import { AcademicCalendarDashboard } from "./AcademicCalendarDashboard";
 import { SpatialCreationStudio } from "./SpatialCreationStudio";
 import { GoalsDiscoveryDashboard } from "./GoalsDiscoveryDashboard";
+import { ProjectsDashboard } from "./ProjectsDashboard";
+export { ProjectsDashboard } from "./ProjectsDashboard";
+import { CityDashboard } from "./CityDashboard";
+export { CityDashboard } from "./CityDashboard";
+import { HomeProjectCard, GlowingOrbLogo } from "./HomeProjectCard";
+import { VoiceAssistantDialog } from "./VoiceAssistantDialog";
+import { FloatingChatbotOrb } from "./FloatingChatbotOrb";
+import { HomeVoiceCard } from "./HomeVoiceCard";
+import { type ProfileData, defaultProfileData } from "@/lib/voiceEngine";
+import { demoTasks, type Task as DataTask, type CalendarEvent } from "./data";
 
 export type Task = { id: number; title: string; done: boolean; time: string };
 
@@ -53,6 +67,9 @@ export type PlannerContextType = {
   toggleTask: (id: number) => void;
   activeTab: number;
   setActiveTab: (index: number) => void;
+  profileData: ProfileData;
+  setProfileData: (data: Partial<ProfileData> | ((prev: ProfileData) => ProfileData)) => void;
+  openVoiceAssistant: () => void;
 };
 
 export const PlannerContext = createContext<PlannerContextType>({
@@ -61,14 +78,17 @@ export const PlannerContext = createContext<PlannerContextType>({
   toggleTask: () => {},
   activeTab: 0,
   setActiveTab: () => {},
+  profileData: defaultProfileData,
+  setProfileData: () => {},
+  openVoiceAssistant: () => {},
 });
 
 export const destinations = [
   { label: "Home", tab: 0, icon: Home },
   { label: "Tasks", tab: 1, icon: CheckSquare },
-  { label: "Calendar", tab: 2, icon: CalendarDays },
   { label: "Chat", tab: 3, icon: MessageSquare },
-  { label: "Goals", tab: 4, icon: Target },
+  { label: "Projects", tab: 8, icon: FolderGit2 },
+  { label: "3D World", tab: 9, icon: Globe },
 ] as const;
 
 export function Sparkle({ className = "" }: { className?: string }) {
@@ -87,6 +107,22 @@ export function FocusFlowDashboard({ initialTab = 0 }: { initialTab?: number }) 
   const [activeTab, setActiveTab] = useState(initialTab);
   const [profile, setProfile] = useState(false);
   const [tasks, setTasks] = useState<Task[]>(initialTasks);
+  const [profileData, setProfileData] = useState<ProfileData>(defaultProfileData);
+  const [isVoiceOpen, setIsVoiceOpen] = useState(false);
+  const [dialogEvents] = useState<CalendarEvent[]>([
+    {
+      id: "demo-ev-1",
+      title: "Computer Networks",
+      starts_at: new Date().toISOString(),
+      duration_minutes: 180,
+    },
+    {
+      id: "demo-ev-2",
+      title: "Operating Systems Lab",
+      starts_at: new Date(Date.now() + 86400000).toISOString(),
+      duration_minutes: 120,
+    },
+  ]);
 
   const addTask = (title: string, time: string) => {
     setTasks((old) => [...old, { id: Date.now(), title, time, done: false }]);
@@ -98,59 +134,9 @@ export function FocusFlowDashboard({ initialTab = 0 }: { initialTab?: number }) 
     );
   };
 
-  if (activeTab === 1) {
-    return (
-      <PlannerContext.Provider
-        value={{
-          tasks,
-          addTask,
-          toggleTask,
-          activeTab,
-          setActiveTab,
-        }}
-      >
-        <div key="tab-tasks" className="ff-tab-pane w-full min-h-screen">
-          <TasksDashboard onNavigateHome={() => setActiveTab(0)} />
-        </div>
-      </PlannerContext.Provider>
-    );
-  }
-
-  if (activeTab === 3) {
-    return (
-      <PlannerContext.Provider
-        value={{
-          tasks,
-          addTask,
-          toggleTask,
-          activeTab,
-          setActiveTab,
-        }}
-      >
-        <div key="tab-chat" className="ff-tab-pane w-full min-h-screen">
-          <SpatialCreationStudio />
-        </div>
-      </PlannerContext.Provider>
-    );
-  }
-
-  if (activeTab === 4) {
-    return (
-      <PlannerContext.Provider
-        value={{
-          tasks,
-          addTask,
-          toggleTask,
-          activeTab,
-          setActiveTab,
-        }}
-      >
-        <div key="tab-goals" className="ff-tab-pane w-full min-h-screen">
-          <GoalsDiscoveryDashboard />
-        </div>
-      </PlannerContext.Provider>
-    );
-  }
+  const handleUpdateProfile = (patch: Partial<ProfileData>) => {
+    setProfileData((prev) => ({ ...prev, ...patch }));
+  };
 
   return (
     <PlannerContext.Provider
@@ -160,106 +146,388 @@ export function FocusFlowDashboard({ initialTab = 0 }: { initialTab?: number }) 
         toggleTask,
         activeTab,
         setActiveTab,
+        profileData,
+        setProfileData: (patch) => {
+          setProfileData((prev) => (typeof patch === "function" ? patch(prev) : { ...prev, ...patch }));
+        },
+        openVoiceAssistant: () => setIsVoiceOpen(true),
       }}
     >
-      <div
-        key={`tab-${activeTab}`}
-        className={`ff-app ff-tab-pane ${activeTab === 0 ? "ff-is-home" : "ff-is-workspace"}`}
-      >
-        <SplineScene isWorkspace={activeTab !== 0} />
+      {activeTab === 1 ? (
+        <div key="tab-tasks" className="ff-tab-pane w-full min-h-screen">
+          <TasksDashboard onNavigateHome={() => setActiveTab(0)} />
+        </div>
+      ) : activeTab === 3 ? (
+        <div key="tab-chat" className="ff-tab-pane w-full min-h-screen">
+          <SpatialCreationStudio />
+        </div>
+      ) : activeTab === 4 ? (
+        <div key="tab-goals" className="ff-tab-pane w-full min-h-screen">
+          <GoalsDiscoveryDashboard />
+        </div>
+      ) : activeTab === 8 ? (
+        <div key="tab-projects" className="ff-tab-pane w-full min-h-screen">
+          <ProjectsDashboard onNavigateHome={() => setActiveTab(0)} />
+        </div>
+      ) : activeTab === 9 ? (
+        <div key="tab-world" className="ff-tab-pane w-full min-h-screen">
+          <CityDashboard onNavigateHome={() => setActiveTab(0)} />
+        </div>
+      ) : (
+        <div
+          key={`tab-${activeTab}`}
+          className={`ff-app ff-tab-pane ${activeTab === 0 ? "ff-is-home" : "ff-is-workspace"}`}
+        >
+          <SplineScene isWorkspace={activeTab !== 0} />
 
-        <header className="ff-header">
-          <div className="flex items-center gap-4">
-            <Link to="/dashboard" onClick={() => setActiveTab(0)} className="ff-brand" aria-label="FocusFlow dashboard">
-              <Sparkle />
-              <span>
-                Focus<span className="text-primary">Flow</span>
-              </span>
-            </Link>
-          </div>
-
-          <div className="flex items-center gap-3">
-            <Link
-              to="/"
-              className="ff-back-link"
-              title="Return to Landing Page"
-            >
-              <ArrowLeft className="size-3.5" />
-              <span>Landing Page</span>
-            </Link>
-
-            <div className="ff-profile-wrap">
-              <Button
-                variant="profile"
-                className="ff-avatar"
-                aria-label="Open profile menu"
-                aria-expanded={profile}
-                onClick={() => setProfile(!profile)}
-              >
-                <span className="ff-avatar-landscape" />
-              </Button>
-              {profile && (
-                <div className="ff-profile-menu">
-                  <strong>Karthik</strong>
-                  <span>My FocusFlow space</span>
-                  <div className="ff-profile-divider" />
-                  <Link to="/" className="ff-menu-link">
-                    Return to Showcase
-                  </Link>
-                  <Button variant="ghost" onClick={() => setProfile(false)}>
-                    <X className="size-4" /> Close
-                  </Button>
-                </div>
-              )}
+          <header className="ff-header">
+            <div className="flex items-center gap-4">
+              <Link to="/dashboard" onClick={() => setActiveTab(0)} className="ff-brand" aria-label="FocusFlow dashboard">
+                <FocusFlowLogo />
+              </Link>
             </div>
-          </div>
-        </header>
 
-        <main className="ff-main">
-          {activeTab === 0 && <HomePage onPlanClick={() => setActiveTab(1)} />}
-          {activeTab === 1 && <TasksPage />}
-          {activeTab === 2 && <CalendarPage />}
-          {activeTab === 3 && <ResourcesPage />}
-          {activeTab === 4 && <GoalsPage />}
-          {activeTab === 5 && <AchievementsPage />}
-          {activeTab === 6 && <ProfilePage />}
-          {activeTab === 7 && <CompetitionsPage />}
-        </main>
+            <div className="flex items-center gap-3">
+              <Link
+                to="/"
+                className="ff-back-link"
+                title="Return to Landing Page"
+              >
+                <ArrowLeft className="size-3.5" />
+                <span>Landing Page</span>
+              </Link>
 
-        <nav className="ff-dock" aria-label="Main navigation" data-active={activeTab}>
-          <span className="ff-dock-indicator" />
-          {destinations.map(({ label, tab, icon: Icon }) => (
-            <Button
-              variant="navigation"
-              key={label}
-              className={`ff-nav-button${activeTab === tab ? " is-active" : ""}`}
-              aria-current={activeTab === tab ? "page" : undefined}
-              onClick={() => setActiveTab(tab)}
-            >
-              <Icon strokeWidth={1.8} />
-              <span>{label}</span>
-            </Button>
-          ))}
-        </nav>
-      </div>
+              <div className="ff-profile-wrap">
+                <Button
+                  variant="profile"
+                  className="ff-avatar"
+                  aria-label="Open profile menu"
+                  aria-expanded={profile}
+                  onClick={() => setProfile(!profile)}
+                >
+                  <span className="ff-avatar-landscape" />
+                </Button>
+                {profile && (
+                  <div className="ff-profile-menu">
+                    <strong>{profileData.name}</strong>
+                    <span>My FocusFlow space</span>
+                    <div className="ff-profile-divider" />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setProfile(false);
+                        setActiveTab(6);
+                      }}
+                      className="ff-menu-link text-left w-full cursor-pointer"
+                    >
+                      View Student Profile
+                    </button>
+                    <Link to="/" className="ff-menu-link">
+                      Return to Showcase
+                    </Link>
+                    <Button variant="ghost" onClick={() => setProfile(false)}>
+                      <X className="size-4" /> Close
+                    </Button>
+                  </div>
+                )}
+              </div>
+            </div>
+          </header>
+
+          <main className="ff-main">
+            {activeTab === 0 && <HomePage onPlanClick={() => setActiveTab(1)} onOpenAssistant={() => setIsVoiceOpen(true)} />}
+            {activeTab === 2 && <CalendarPage />}
+            {activeTab === 5 && <AchievementsPage />}
+            {activeTab === 6 && <ProfilePage />}
+            {activeTab === 7 && <CompetitionsPage />}
+          </main>
+
+          {(() => {
+            const dockActiveIndex = destinations.findIndex((d) => d.tab === activeTab);
+            return (
+              <nav
+                className="ff-dock"
+                aria-label="Main navigation"
+                data-active={dockActiveIndex >= 0 ? dockActiveIndex : 0}
+              >
+                <span className="ff-dock-indicator" />
+                {destinations.map(({ label, tab, icon: Icon }) => (
+                  <Button
+                    variant="navigation"
+                    key={label}
+                    className={`ff-nav-button${activeTab === tab ? " is-active" : ""}`}
+                    aria-current={activeTab === tab ? "page" : undefined}
+                    onClick={() => setActiveTab(tab)}
+                  >
+                    <Icon strokeWidth={1.8} />
+                    <span>{label}</span>
+                  </Button>
+                ))}
+              </nav>
+            );
+          })()}
+        </div>
+      )}
+
+      {/* Floating Chatbot Orb (hidden on Home tab 0 and Tasks tab 1) */}
+      {activeTab !== 0 && activeTab !== 1 && (
+        <FloatingChatbotOrb
+          onClick={() => setIsVoiceOpen(true)}
+        />
+      )}
+
+      {/* Global JARVIS Voice Assistant Dialog */}
+      <VoiceAssistantDialog
+        open={isVoiceOpen}
+        onOpenChange={setIsVoiceOpen}
+        tasks={tasks.map((t) => ({
+          id: String(t.id),
+          title: t.title,
+          completed: t.done,
+          due_label: t.time || "Today",
+          kind: "task",
+        }))}
+        onToggleTask={(dataTask) => {
+          toggleTask(Number(dataTask.id) || 0);
+        }}
+        onAddTask={(title, due) => {
+          addTask(title, due || "5:00 PM");
+        }}
+        events={dialogEvents}
+        profileData={profileData}
+        onUpdateProfile={handleUpdateProfile}
+        onNavigateTab={(tab) => {
+          setActiveTab(tab);
+        }}
+        currentTab={activeTab}
+        onStartFocus={() => {
+          setIsVoiceOpen(false);
+          setActiveTab(1);
+        }}
+        isFocusRunning={false}
+      />
     </PlannerContext.Provider>
   );
 }
 
-export function HomePage({ onPlanClick }: { onPlanClick?: () => void }) {
-  const { setActiveTab, tasks } = useContext(PlannerContext);
+export function getTimeGreeting(): { text: string; upper: string; phrase: string } {
+  if (typeof window === "undefined") {
+    return { text: "Good morning,", upper: "GOOD MORNING", phrase: "Ready for a calm, focused day? Pick up where you left off." };
+  }
+  const hour = new Date().getHours();
+  if (hour >= 5 && hour < 12) {
+    return { text: "Good morning,", upper: "GOOD MORNING", phrase: "Ready for a calm, focused day? Pick up where you left off." };
+  } else if (hour >= 12 && hour < 17) {
+    return { text: "Good afternoon,", upper: "GOOD AFTERNOON", phrase: "Keep your momentum going and tackle your next goal." };
+  } else if (hour >= 17 && hour < 22) {
+    return { text: "Good evening,", upper: "GOOD EVENING", phrase: "Wrap up today's accomplishments and unwind peacefully." };
+  } else {
+    return { text: "Good night,", upper: "GOOD NIGHT", phrase: "Review your highlights today and recharge for tomorrow." };
+  }
+}
+
+export function SoundWaveIcon({ className = "" }: { className?: string }) {
+  return (
+    <div className={`flex items-center gap-1 h-5 flex-shrink-0 ${className}`} aria-hidden="true">
+      <span className="w-1 h-2.5 rounded-full bg-indigo-400/90 animate-[ffWavePulse_1.2s_ease-in-out_infinite]" />
+      <span className="w-1 h-3.5 rounded-full bg-blue-400/90 animate-[ffWavePulse_1.2s_ease-in-out_0.2s_infinite]" />
+      <span className="w-1 h-5 rounded-full bg-indigo-600 animate-[ffWavePulse_1.2s_ease-in-out_0.4s_infinite]" />
+      <span className="w-1 h-5 rounded-full bg-indigo-500 animate-[ffWavePulse_1.2s_ease-in-out_0.6s_infinite]" />
+      <span className="w-1 h-3 rounded-full bg-sky-400 animate-[ffWavePulse_1.2s_ease-in-out_0.8s_infinite]" />
+    </div>
+  );
+}
+
+export function TypewriterGreeting({
+  greetingText,
+  name = "Karthik",
+  tagline = "Same dreams. Better plans.",
+  showVoiceCard = false,
+  onCloseVoiceCard,
+  profileData,
+  tasks = [],
+  events = [],
+  onNavigateTab,
+  onUpdateProfile,
+  onAddTask,
+  onToggleTask,
+  onOpenProjectCard,
+}: {
+  greetingText: string;
+  name?: string;
+  tagline?: string;
+  showVoiceCard?: boolean;
+  onCloseVoiceCard?: () => void;
+  profileData?: ProfileData;
+  tasks?: Task[];
+  events?: CalendarEvent[];
+  onNavigateTab?: (tab: number) => void;
+  onUpdateProfile?: (patch: Partial<ProfileData>) => void;
+  onAddTask?: (title: string, due?: string) => void;
+  onToggleTask?: (id: number) => void;
+  onOpenProjectCard?: (slide?: number) => void;
+}) {
+  const [helloChars, setHelloChars] = useState(greetingText);
+  const [nameChars, setNameChars] = useState(name);
+  const [taglineChars, setTaglineChars] = useState(tagline);
+  const [phase, setPhase] = useState<"hello" | "name" | "tagline" | "done">("done");
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReduced) return;
+
+    setHelloChars("");
+    setNameChars("");
+    setTaglineChars("");
+    setPhase("hello");
+
+    let isMounted = true;
+    let hIdx = 0;
+    let nIdx = 0;
+    let tIdx = 0;
+    let timeoutId: ReturnType<typeof setTimeout>;
+
+    const typeHello = () => {
+      if (!isMounted) return;
+      if (hIdx <= greetingText.length) {
+        setHelloChars(greetingText.slice(0, hIdx));
+        hIdx++;
+        timeoutId = setTimeout(typeHello, 45);
+      } else {
+        setPhase("name");
+        timeoutId = setTimeout(typeName, 120);
+      }
+    };
+
+    const typeName = () => {
+      if (!isMounted) return;
+      if (nIdx <= name.length) {
+        setNameChars(name.slice(0, nIdx));
+        nIdx++;
+        timeoutId = setTimeout(typeName, 70);
+      } else {
+        setPhase("tagline");
+        timeoutId = setTimeout(typeTagline, 140);
+      }
+    };
+
+    const typeTagline = () => {
+      if (!isMounted) return;
+      if (tIdx <= tagline.length) {
+        setTaglineChars(tagline.slice(0, tIdx));
+        tIdx++;
+        timeoutId = setTimeout(typeTagline, 35);
+      } else {
+        setPhase("done");
+      }
+    };
+
+    timeoutId = setTimeout(typeHello, 180);
+
+    return () => {
+      isMounted = false;
+      clearTimeout(timeoutId);
+    };
+  }, [greetingText, name, tagline]);
+
+  return (
+    <section className="ff-greeting">
+      <p className="ff-hello">
+        <span>{helloChars}</span>
+        {phase === "hello" && <span className="ff-typing-cursor" aria-hidden="true" />}
+      </p>
+      <h1>
+        <span>{nameChars}</span>
+        {phase === "name" && <span className="ff-typing-cursor" aria-hidden="true" />}
+      </h1>
+      <p className="ff-tagline">
+        <span>{taglineChars}</span>
+        {(phase === "tagline" || phase === "done") && (
+          <span className={`ff-typing-cursor ${phase === "done" ? "ff-cursor-soft" : ""}`} aria-hidden="true" />
+        )}
+      </p>
+
+      {/* Live Voice Assistant Card (speaks and shows reply directly in the card on the home page) */}
+      <HomeVoiceCard
+        showVoiceCard={showVoiceCard}
+        onClose={onCloseVoiceCard || (() => {})}
+        profileData={profileData}
+        tasks={tasks}
+        events={events}
+        onNavigateTab={onNavigateTab}
+        onUpdateProfile={onUpdateProfile}
+        onAddTask={onAddTask}
+        onToggleTask={onToggleTask}
+        onOpenProjectCard={onOpenProjectCard}
+      />
+    </section>
+  );
+}
+
+export function HomePage({
+  onPlanClick,
+}: {
+  onPlanClick?: () => void;
+  onOpenAssistant?: () => void;
+}) {
+  const { setActiveTab, tasks, addTask, toggleTask, profileData, setProfileData } = useContext(PlannerContext);
   const handlePlan = onPlanClick || (() => setActiveTab(1));
+  const [greeting, setGreeting] = useState(() => getTimeGreeting());
+  const [showProjectCard, setShowProjectCard] = useState(false);
+  const [projectCardSlide, setProjectCardSlide] = useState(0);
+  const [showVoiceCard, setShowVoiceCard] = useState(false);
+
+  useEffect(() => {
+    setGreeting(getTimeGreeting());
+  }, []);
 
   return (
     <>
-      <section className="ff-greeting">
-        <p className="ff-hello">Good morning,</p>
-        <h1>Karthik</h1>
-        <p className="ff-tagline">Same dreams. Better plans.</p>
-      </section>
+      <TypewriterGreeting
+        greetingText={greeting.text}
+        name="Karthik"
+        tagline="Same dreams. Better plans."
+        showVoiceCard={showVoiceCard}
+        onCloseVoiceCard={() => setShowVoiceCard(false)}
+        profileData={profileData}
+        tasks={tasks}
+        onNavigateTab={(tab) => setActiveTab(tab)}
+        onUpdateProfile={(patch) => setProfileData(patch)}
+        onAddTask={(title, due) => addTask(title, due || "5:00 PM")}
+        onToggleTask={(id) => toggleTask(id)}
+        onOpenProjectCard={(slide) => {
+          setShowProjectCard(true);
+          if (typeof slide === "number") setProjectCardSlide(slide);
+        }}
+      />
+
+      {/* Right side: Mini glassmorphic project showcase card (toggleable) */}
+      {showProjectCard && (
+        <div className="ff-home-project-card-wrap">
+          <HomeProjectCard
+            initialSlide={projectCardSlide}
+            onClose={() => setShowProjectCard(false)}
+            onViewProfile={() => setActiveTab(6)}
+          />
+        </div>
+      )}
 
       <div className="ff-dashboard-capsules-bar">
         <div className="ff-capsules-group ff-capsules-group--left">
+          <button
+            type="button"
+            onClick={() => setShowVoiceCard((prev) => !prev)}
+            title={showVoiceCard ? "Hide voice card" : "Show voice assistant"}
+            aria-label="Toggle voice assistant card"
+            className={`group relative flex h-12 w-12 items-center justify-center rounded-full border border-white/80 bg-white/75 backdrop-blur-xl shadow-[0_8px_24px_rgba(15,23,42,0.08),inset_0_1px_2px_rgba(255,255,255,0.95)] transition-all duration-300 hover:scale-110 hover:shadow-[0_12px_28px_rgba(99,102,241,0.25)] cursor-pointer flex-shrink-0 pointer-events-auto z-30 ${
+              showVoiceCard
+                ? "ring-2 ring-indigo-500/80 shadow-[0_0_20px_rgba(99,102,241,0.35)] scale-105"
+                : ""
+            }`}
+          >
+            <GlowingOrbLogo size={32} />
+          </button>
           <AchievementsCapsule
             onViewAll={() => setActiveTab(5)}
           />
@@ -286,6 +554,19 @@ export function HomePage({ onPlanClick }: { onPlanClick?: () => void }) {
           <CompetitionsCapsule
             onViewAll={() => setActiveTab(7)}
           />
+          <button
+            type="button"
+            onClick={() => setShowProjectCard((prev) => !prev)}
+            title={showProjectCard ? "Hide mini dashboard" : "Show mini dashboard"}
+            aria-label="Toggle mini dashboard"
+            className={`group relative flex h-12 w-12 items-center justify-center rounded-full border border-white/80 bg-white/75 backdrop-blur-xl shadow-[0_8px_24px_rgba(15,23,42,0.08),inset_0_1px_2px_rgba(255,255,255,0.95)] transition-all duration-300 hover:scale-110 hover:shadow-[0_12px_28px_rgba(59,130,246,0.22)] cursor-pointer flex-shrink-0 pointer-events-auto z-30 ${
+              showProjectCard
+                ? "ring-2 ring-blue-500/80 shadow-[0_0_20px_rgba(59,130,246,0.35)] scale-105"
+                : ""
+            }`}
+          >
+            <GlowingOrbLogo size={32} />
+          </button>
         </div>
       </div>
     </>
@@ -595,11 +876,14 @@ export function AchievementsPage() {
 }
 
 export function ProfilePage() {
+  const { profileData } = useContext(PlannerContext);
+  const p = profileData || defaultProfileData;
+
   return (
     <Workspace
       eyebrow="YOUR FOCUSFLOW IDENTITY"
       title="Student Profile"
-      subtitle="Manage your academic workspace, study preferences, and stats."
+      subtitle="Manage your academic workspace, study preferences, and stats with real-time JARVIS voice AI."
     >
       <div className="ff-profile-card">
         <div className="ff-avatar-large">
@@ -607,12 +891,32 @@ export function ProfilePage() {
         </div>
         <div className="flex-1">
           <div className="flex items-center gap-3">
-            <h2 className="text-xl font-bold text-slate-900">Karthik</h2>
-            <span className="ff-pro-badge">PRO STUDENT</span>
+            <h2 className="text-xl font-bold text-slate-900">{p.name}</h2>
+            <span className="ff-pro-badge">{p.role}</span>
           </div>
-          <p className="text-sm text-slate-600 mt-0.5">Computer Science & AI • Year 3</p>
-          <p className="text-xs text-slate-400 mt-1">Student ID: FF-2026-9812 • FocusFlow member since 2024</p>
+          <p className="text-sm font-semibold text-slate-700 mt-0.5">{p.year} • {p.college}</p>
+          <p className="text-xs text-blue-600 font-medium mt-1">Student ID: {p.studentId} • CGPA: {p.cgpa}</p>
+          <div className="mt-2.5 p-3 rounded-xl border border-blue-100 bg-blue-50/70 text-xs text-slate-700 shadow-xs">
+            <span className="font-bold text-blue-900">Bio: </span>
+            <span className="font-medium text-slate-800">{p.bio}</span>
+          </div>
         </div>
+      </div>
+
+      {/* Verified Skills - Voice-Controlled */}
+      <div className="ff-list-heading">
+        <h2>Verified Skills & Competencies</h2>
+        <span className="text-xs text-slate-500 font-medium">Voice-updatable: Say "Add skill [name]"</span>
+      </div>
+      <div className="flex flex-wrap gap-2 mb-6">
+        {p.skills.map((skill, i) => (
+          <span
+            key={i}
+            className="px-3 py-1 rounded-full text-xs font-semibold bg-white/90 border border-slate-200/90 shadow-xs text-slate-800 backdrop-blur-md"
+          >
+            {skill}
+          </span>
+        ))}
       </div>
 
       <div className="ff-stats-grid">
@@ -621,7 +925,7 @@ export function ProfilePage() {
             <Clock className="size-5" />
           </span>
           <div>
-            <strong>142 hrs</strong>
+            <strong>{p.deepFocusTime}</strong>
             <span>Deep Focus Time</span>
           </div>
         </div>
@@ -630,46 +934,46 @@ export function ProfilePage() {
             <Check className="size-5" />
           </span>
           <div>
-            <strong>86 Tasks</strong>
+            <strong>{p.completedTasks} Tasks</strong>
             <span>Completed</span>
           </div>
         </div>
         <div className="ff-stat-card">
           <span className="ff-stat-icon ff-stat-icon--purple">
-            <Sparkles className="size-5" />
+            <Target className="size-5" />
           </span>
           <div>
-            <strong>94%</strong>
-            <span>Focus Flow Score</span>
+            <strong>{p.completedProjects}/{p.totalProjects}</strong>
+            <span>Projects Completed</span>
           </div>
         </div>
       </div>
 
       <div className="ff-list-heading">
-        <h2>Study Preferences</h2>
+        <h2>Study Preferences & AI Voice Control</h2>
       </div>
 
       <div className="ff-preferences-list">
         <div className="ff-preference-row">
           <div>
-            <strong>Daily Focus Target</strong>
-            <span>Target hours per day for uninterrupted work</span>
+            <strong>Main Academic Target</strong>
+            <span>Active target: {p.mainGoal} ({p.goalProgress}% progress)</span>
           </div>
-          <span className="ff-pill-stat">4.5 hours</span>
+          <span className="ff-pill-stat text-blue-600 font-semibold">{p.mainGoal}</span>
         </div>
         <div className="ff-preference-row">
           <div>
-            <strong>Pomodoro Interval</strong>
-            <span>Default deep work session duration</span>
-          </div>
-          <span className="ff-pill-stat">45 min</span>
-        </div>
-        <div className="ff-preference-row">
-          <div>
-            <strong>3D Mascot Companion</strong>
-            <span>Interactive robot on homepage dashboard</span>
+            <strong>Voice-Operable Profile</strong>
+            <span>Say "Change my bio to..." or "Update my college to..." anytime</span>
           </div>
           <span className="ff-pill-stat text-emerald-600 font-semibold">Active</span>
+        </div>
+        <div className="ff-preference-row">
+          <div>
+            <strong>JARVIS Mascot Companion</strong>
+            <span>Interactive AI assistant on every tab</span>
+          </div>
+          <span className="ff-pill-stat text-indigo-600 font-semibold">Active</span>
         </div>
       </div>
     </Workspace>

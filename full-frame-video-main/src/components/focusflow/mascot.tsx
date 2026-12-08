@@ -16,6 +16,7 @@ export function Mascot({ className = '', style }: MascotProps = {}) {
     let viewer: HTMLElement | null = null;
     let logoInterval: ReturnType<typeof setInterval> | null = null;
     let logoTimeout: ReturnType<typeof setTimeout> | null = null;
+    let resizeObserver: ResizeObserver | null = null;
 
     if (!document.querySelector('script[data-focusflow-spline]')) {
       const script = document.createElement('script');
@@ -26,7 +27,7 @@ export function Mascot({ className = '', style }: MascotProps = {}) {
     }
 
     const attachViewer = () => {
-      if (cancelled || !container) return;
+      if (cancelled || !container || viewer) return;
       container.innerHTML = '';
 
       viewer = document.createElement('spline-viewer');
@@ -37,6 +38,8 @@ export function Mascot({ className = '', style }: MascotProps = {}) {
       viewer.setAttribute('aria-label', 'Interactive FocusFlow mascot');
       viewer.style.width = '100%';
       viewer.style.height = '100%';
+      viewer.style.minWidth = '120px';
+      viewer.style.minHeight = '120px';
       viewer.style.display = 'block';
 
       const hideLogo = () => {
@@ -71,16 +74,35 @@ export function Mascot({ className = '', style }: MascotProps = {}) {
       }, 4000);
     };
 
+    const tryAttach = () => {
+      if (container.clientWidth > 0 && container.clientHeight > 0) {
+        attachViewer();
+      } else {
+        resizeObserver = new ResizeObserver((entries) => {
+          for (const entry of entries) {
+            if (entry.contentRect.width > 0 && entry.contentRect.height > 0) {
+              resizeObserver?.disconnect();
+              resizeObserver = null;
+              attachViewer();
+              break;
+            }
+          }
+        });
+        resizeObserver.observe(container);
+      }
+    };
+
     if (customElements.get('spline-viewer')) {
-      attachViewer();
+      tryAttach();
     } else {
       customElements.whenDefined('spline-viewer').then(() => {
-        attachViewer();
+        tryAttach();
       });
     }
 
     return () => {
       cancelled = true;
+      if (resizeObserver) resizeObserver.disconnect();
       if (logoInterval) clearInterval(logoInterval);
       if (logoTimeout) clearTimeout(logoTimeout);
       if (viewer) {
@@ -102,4 +124,3 @@ export function Mascot({ className = '', style }: MascotProps = {}) {
     />
   );
 }
-

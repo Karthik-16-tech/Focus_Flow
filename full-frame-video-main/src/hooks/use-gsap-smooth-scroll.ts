@@ -15,23 +15,18 @@ export function getLenis(): Lenis | null {
 
 export interface GsapSmoothScrollOptions {
   /**
-   * Animation duration in seconds for inertial wheel easing.
-   * Default: 1.15
+   * Linear interpolation factor for frame-rate-independent smoothing.
+   * Default: 0.075
    */
-  duration?: number;
-  /**
-   * Custom easing function.
-   * Default: exponential ease-out
-   */
-  easing?: (t: number) => number;
+  lerp?: number;
   /**
    * Wheel sensitivity multiplier.
-   * Default: 1.0
+   * Default: 0.85
    */
   wheelMultiplier?: number;
   /**
    * Touch multiplier for smooth touch scrolling.
-   * Default: 1.8
+   * Default: 1
    */
   touchMultiplier?: number;
 }
@@ -45,15 +40,15 @@ export function gsapScrollTo(
 ) {
   if (typeof window === "undefined") return;
 
-  const { duration = 1.15, offset = 0, immediate = false } = options;
+  const { offset = 0, immediate = false } = options;
 
   if (lenisInstance) {
     if (typeof target === "number") {
-      lenisInstance.scrollTo(target, { offset, duration, immediate });
+      lenisInstance.scrollTo(target, { offset, immediate });
     } else {
       const el = typeof target === "string" ? document.querySelector(target) : target;
       if (el) {
-        lenisInstance.scrollTo(el as HTMLElement, { offset, duration, immediate });
+        lenisInstance.scrollTo(el as HTMLElement, { offset, immediate });
       }
     }
     return;
@@ -83,10 +78,9 @@ export function gsapScrollTo(
  */
 export function useGsapSmoothScroll(options: GsapSmoothScrollOptions = {}) {
   const {
-    duration = 1.05,
-    easing = (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-    wheelMultiplier = 0.95,
-    touchMultiplier = 1.0,
+    lerp = 0.085,
+    wheelMultiplier = 0.9,
+    touchMultiplier = 1,
   } = options;
 
   useEffect(() => {
@@ -99,15 +93,13 @@ export function useGsapSmoothScroll(options: GsapSmoothScrollOptions = {}) {
       return;
     }
 
-    // Initialize Lenis
+    // Initialize Lenis with frame-rate-independent lerp damping
     const lenis = new Lenis({
-      duration,
-      easing,
-      orientation: "vertical",
-      gestureOrientation: "vertical",
+      lerp,
       smoothWheel: true,
       wheelMultiplier,
       touchMultiplier,
+      syncTouch: false,
       autoRaf: false, // Driven strictly by GSAP ticker for 100% sync
     });
 
@@ -117,15 +109,14 @@ export function useGsapSmoothScroll(options: GsapSmoothScrollOptions = {}) {
     lenis.on("scroll", ScrollTrigger.update);
 
     // 2. Drive Lenis updates directly through GSAP's ticker
-    const updateTicker = (time: number) => {
+    const updateLenis = (time: number) => {
       lenis.raf(time * 1000);
     };
 
-    gsap.ticker.add(updateTicker);
-    // Graceful lag smoothing (500ms max delta, 33ms target frame) prevents freezes and jumps on frame drops
-    gsap.ticker.lagSmoothing(500, 33);
+    gsap.ticker.add(updateLenis);
+    gsap.ticker.lagSmoothing(0);
 
-    // 3. Smooth in-page anchor links click handler (#hero, #why-focusflow, etc.)
+    // 3. Smooth in-page anchor links click handler (#about, #why-focusflow, etc.)
     const onAnchorClick = (e: MouseEvent) => {
       const link = (e.target as HTMLElement)?.closest("a");
       if (!link) return;
@@ -135,18 +126,23 @@ export function useGsapSmoothScroll(options: GsapSmoothScrollOptions = {}) {
         const element = document.getElementById(id);
         if (element) {
           e.preventDefault();
-          lenis.scrollTo(element, { offset: 0, duration: 1.15 });
+          lenis.scrollTo(element, { offset: 0 });
         }
       }
     };
     document.addEventListener("click", onAnchorClick);
 
-    // 4. Refresh ScrollTrigger once fonts and layout have settled
+    // 4. Refresh ScrollTrigger once fonts, images, and layout have settled
     if (document.fonts) {
       document.fonts.ready.then(() => {
         ScrollTrigger.refresh();
       });
     }
+
+    const onWindowLoad = () => {
+      ScrollTrigger.refresh();
+    };
+    window.addEventListener("load", onWindowLoad);
 
     // Refresh after short delay for dynamic hydration
     const timer = setTimeout(() => {
@@ -156,14 +152,17 @@ export function useGsapSmoothScroll(options: GsapSmoothScrollOptions = {}) {
     // 5. Cleanup on unmount
     return () => {
       clearTimeout(timer);
+      window.removeEventListener("load", onWindowLoad);
       document.removeEventListener("click", onAnchorClick);
-      gsap.ticker.remove(updateTicker);
+      lenis.off("scroll", ScrollTrigger.update);
+      gsap.ticker.remove(updateLenis);
+      gsap.ticker.lagSmoothing(500, 33);
       lenis.destroy();
       if (lenisInstance === lenis) {
         lenisInstance = null;
       }
     };
-  }, [duration, easing, wheelMultiplier, touchMultiplier]);
+  }, [lerp, wheelMultiplier, touchMultiplier]);
 }
 
 /**

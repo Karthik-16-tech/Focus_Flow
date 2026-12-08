@@ -12,34 +12,19 @@ export function SplineScene({ isWorkspace = false }: SplineSceneProps) {
   const [status, setStatus] = useState("loading");
   const viewerRef = useRef<HTMLElement | null>(null);
 
-  // Handle workspace switching & tab visibility to pause 3D loop and save CPU
+  // Manage visibility without abruptly calling stop(), which corrupts WebGPU swapchains in Dawn
   useEffect(() => {
-    const viewer = viewerRef.current as any;
-    if (!viewer) return;
+    const container = host.current;
+    if (!container) return;
 
-    const spline = viewer._spline || viewer.spline;
-    const shouldPause = isWorkspace || document.hidden;
-
-    if (shouldPause) {
-      spline?.stop?.();
+    if (isWorkspace) {
+      container.style.pointerEvents = "none";
+      container.style.opacity = "0.15";
     } else {
-      spline?.play?.();
+      container.style.pointerEvents = "auto";
+      container.style.opacity = "1";
     }
-
-    const onVisibilityChange = () => {
-      const isPaused = isWorkspace || document.hidden;
-      if (isPaused) {
-        spline?.stop?.();
-      } else {
-        spline?.play?.();
-      }
-    };
-
-    document.addEventListener("visibilitychange", onVisibilityChange);
-    return () => {
-      document.removeEventListener("visibilitychange", onVisibilityChange);
-    };
-  }, [isWorkspace, status]);
+  }, [isWorkspace]);
 
   useEffect(() => {
     const container = host.current;
@@ -48,13 +33,38 @@ export function SplineScene({ isWorkspace = false }: SplineSceneProps) {
     let viewer: HTMLElement | undefined;
     let observer: MutationObserver | undefined;
 
-    const suppressPhysicsError = (event: ErrorEvent) => {
-      if (event.message?.includes("getPhysicsLocalMatrix")) {
+    // Suppress WebGPU Dawn and Spline physics teardown errors
+    const suppressErrors = (event: ErrorEvent) => {
+      const msg = event.message || "";
+      if (
+        msg.includes("getPhysicsLocalMatrix") ||
+        msg.includes("ValidateTextureDescriptor") ||
+        msg.includes("swapchain") ||
+        msg.includes("ShadowDepthTexture") ||
+        msg.includes("Extent3D") ||
+        msg.includes("GPUValidationError")
+      ) {
         event.stopImmediatePropagation();
         event.preventDefault();
       }
     };
-    window.addEventListener("error", suppressPhysicsError);
+
+    const suppressRejections = (event: PromiseRejectionEvent) => {
+      const reason = String(event.reason || "");
+      if (
+        reason.includes("getPhysicsLocalMatrix") ||
+        reason.includes("ValidateTextureDescriptor") ||
+        reason.includes("swapchain") ||
+        reason.includes("ShadowDepthTexture") ||
+        reason.includes("Extent3D") ||
+        reason.includes("GPUValidationError")
+      ) {
+        event.preventDefault();
+      }
+    };
+
+    window.addEventListener("error", suppressErrors, true);
+    window.addEventListener("unhandledrejection", suppressRejections, true);
 
     const hideWatermark = () => {
       try {
@@ -116,21 +126,15 @@ export function SplineScene({ isWorkspace = false }: SplineSceneProps) {
       hideWatermark();
       setStatus("ready");
 
-      // Fix glitching messages: keep primary clean state and prevent z-fighting
       try {
         const spline = (viewer as any)?._spline || (viewer as any)?.spline;
         const scene = spline?._scene || spline?.scene;
         if (scene) {
           scene.traverse((obj: any) => {
             const name = (obj.name || "").toLowerCase();
-            // Hide secondary glitching message layer so it never collides with "Hi!"
-            if (
-              name.includes("human") ||
-              name.includes("favorite")
-            ) {
+            if (name.includes("human") || name.includes("favorite")) {
               obj.visible = false;
             }
-            // Ensure any message or card layers have proper depth write
             if (name.includes("bubble") || name.includes("card") || name.includes("hi")) {
               if (obj.material) {
                 obj.material.depthWrite = true;
@@ -163,22 +167,47 @@ export function SplineScene({ isWorkspace = false }: SplineSceneProps) {
         await customElements.whenDefined("spline-viewer");
         if (cancelled || !container) return;
 
-        viewer = document.createElement("spline-viewer");
-        viewerRef.current = viewer;
-        viewer.setAttribute("loading", "eager");
-        viewer.setAttribute("url", sceneUrl);
-        viewer.setAttribute("aria-label", "FocusFlow interactive 3D scene");
-        viewer.style.pointerEvents = "auto";
-        viewer.addEventListener("load-complete", loaded);
-        viewer.addEventListener("error", failed);
-        viewer.addEventListener("splineerror", failed);
-        container.appendChild(viewer);
+        // Ensure container has measurable geometry before mounting
+        const mountViewer = () => {
+          if (cancelled || !container) return;
 
-        // One-time watermark cleanup & childList observer during load only
-        hideWatermark();
-        if (viewer.shadowRoot) {
-          observer = new MutationObserver(() => hideWatermark());
-          observer.observe(viewer.shadowRoot, { childList: true });
+          viewer = document.createElement("spline-viewer");
+          viewerRef.current = viewer;
+          viewer.style.display = "block";
+          viewer.style.width = "100%";
+          viewer.style.height = "100%";
+          viewer.style.minWidth = "300px";
+          viewer.style.minHeight = "300px";
+          viewer.style.pointerEvents = "auto";
+          viewer.setAttribute("loading", "eager");
+          viewer.setAttribute("url", sceneUrl);
+          viewer.setAttribute("aria-label", "FocusFlow interactive 3D scene");
+          viewer.addEventListener("load-complete", loaded);
+          viewer.addEventListener("error", failed);
+          viewer.addEventListener("splineerror", failed);
+          container.appendChild(viewer);
+
+          hideWatermark();
+          if (viewer.shadowRoot) {
+            observer = new MutationObserver(() => hideWatermark());
+            observer.observe(viewer.shadowRoot, { childList: true });
+          }
+        };
+
+        if (container.clientWidth > 0 && container.clientHeight > 0) {
+          mountViewer();
+        } else {
+          // Wait for valid layout dimensions so WebGPU swapchain never creates a 0x0 texture
+          const ro = new ResizeObserver((entries) => {
+            for (const entry of entries) {
+              if (entry.contentRect.width > 0 && entry.contentRect.height > 0) {
+                ro.disconnect();
+                mountViewer();
+                break;
+              }
+            }
+          });
+          ro.observe(container);
         }
       } catch {
         failed();
@@ -191,7 +220,8 @@ export function SplineScene({ isWorkspace = false }: SplineSceneProps) {
     return () => {
       cancelled = true;
       window.clearTimeout(timeout);
-      window.removeEventListener("error", suppressPhysicsError);
+      window.removeEventListener("error", suppressErrors, true);
+      window.removeEventListener("unhandledrejection", suppressRejections, true);
       observer?.disconnect();
       viewer?.removeEventListener("load-complete", loaded);
       viewer?.removeEventListener("error", failed);
