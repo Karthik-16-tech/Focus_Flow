@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -20,6 +20,8 @@ import {
   X,
 } from "lucide-react";
 import glassAvatar from "@/assets/glass-avatar.png";
+import { useStudentStore } from "@/stores/studentStore";
+import { generatePersonalization } from "@/utils/personalizationEngine";
 
 export function GlowingOrbLogo({ size = 20, className = "" }: { size?: number; className?: string }) {
   return (
@@ -181,10 +183,31 @@ export function HomeProjectCard({
   onViewProfile?: () => void;
   initialSlide?: number;
 }) {
+  const studentProfile = useStudentStore((s) => s.profile);
+  const personalization = useMemo(() => generatePersonalization(studentProfile), [studentProfile]);
+
   const [active, setActive] = useState(initialSlide);
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
-  const [tasks, setTasks] = useState<TaskItem[]>(INITIAL_TASKS);
+  const [tasks, setTasks] = useState<TaskItem[]>(() =>
+    personalization.dailyActionPlan.map((t) => ({
+      id: String(t.id),
+      title: t.title,
+      duration: t.duration,
+      completed: t.done,
+    })),
+  );
   const cardRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setTasks(
+      personalization.dailyActionPlan.map((t) => ({
+        id: String(t.id),
+        title: t.title,
+        duration: t.duration,
+        completed: t.done,
+      })),
+    );
+  }, [personalization.dailyActionPlan]);
 
   useEffect(() => {
     if (typeof initialSlide === "number") {
@@ -290,8 +313,8 @@ export function HomeProjectCard({
                 <div className="relative flex-shrink-0">
                   <div className="size-[64px] sm:size-[68px] rounded-full p-0.5 bg-gradient-to-tr from-sky-400/50 via-blue-500/25 to-purple-400/40 shadow-[0_8px_24px_rgba(59,130,246,0.28)]">
                     <img
-                      src={glassAvatar}
-                      alt="Karthik 3D Glass Avatar"
+                      src={studentProfile.photo || glassAvatar}
+                      alt={`${personalization.greetingName} Avatar`}
                       className="size-full rounded-full object-cover"
                       width={136}
                       height={136}
@@ -302,11 +325,11 @@ export function HomeProjectCard({
                 </div>
 
                 <div className="min-w-0 flex-1">
-                  <h3 className="text-[19px] font-black text-[#0d1829] tracking-tight leading-tight">
-                    Karthik
+                  <h3 className="text-[19px] font-black text-[#0d1829] tracking-tight leading-tight truncate">
+                    {personalization.greetingName}
                   </h3>
-                  <p className="text-[12px] font-semibold text-slate-400 leading-tight mt-0.5">
-                    3rd Year · B.Tech CSE
+                  <p className="text-[12px] font-semibold text-slate-400 leading-tight mt-0.5 truncate">
+                    {personalization.academicSummary}
                   </p>
                 </div>
               </div>
@@ -324,7 +347,7 @@ export function HomeProjectCard({
                   <span className="text-[9.5px] font-bold text-slate-700 leading-tight mt-1 mb-1 truncate w-full">
                     Achievements
                   </span>
-                  <CircularMeter value={4} total={10} color="#f97316" size={38} />
+                  <CircularMeter value={personalization.achievementsCount} total={Math.max(5, personalization.achievementsCount + 4)} color="#f97316" size={38} />
                   <span className="text-[8.5px] font-medium text-slate-400 mt-1">
                     Completed
                   </span>
@@ -341,7 +364,7 @@ export function HomeProjectCard({
                   <span className="text-[9.5px] font-bold text-slate-700 leading-tight mt-1 mb-1 truncate w-full">
                     Internship
                   </span>
-                  <CircularMeter value={1} total={2} color="#a855f7" size={38} />
+                  <CircularMeter value={personalization.internshipsCount} total={Math.max(2, personalization.internshipsCount + 1)} color="#a855f7" size={38} />
                   <span className="text-[8.5px] font-medium text-slate-400 mt-1">
                     Completed
                   </span>
@@ -358,7 +381,7 @@ export function HomeProjectCard({
                   <span className="text-[9.5px] font-bold text-slate-700 leading-tight mt-1 mb-1 truncate w-full">
                     Projects
                   </span>
-                  <CircularMeter value={3} total={10} color="#10b981" size={38} />
+                  <CircularMeter value={personalization.projectsCount} total={Math.max(5, personalization.projectsCount + 4)} color="#10b981" size={38} />
                   <span className="text-[8.5px] font-medium text-slate-400 mt-1">
                     Completed
                   </span>
@@ -376,7 +399,7 @@ export function HomeProjectCard({
                       MAIN GOAL
                     </span>
                     <h4 className="text-[12px] font-black text-slate-900 leading-tight truncate">
-                      UI/UX Design
+                      {personalization.mainGoalLabel}
                     </h4>
                   </div>
                 </div>
@@ -386,12 +409,12 @@ export function HomeProjectCard({
                   <div className="h-1.5 w-full rounded-full bg-slate-200/80 overflow-hidden">
                     <div
                       className="h-full rounded-full bg-gradient-to-r from-blue-500 via-indigo-500 to-sky-400 shadow-[0_0_8px_rgba(59,130,246,0.6)]"
-                      style={{ width: "65%" }}
+                      style={{ width: `${personalization.profileCompletionPct}%` }}
                     />
                   </div>
                 </div>
 
-                <span className="text-[11px] font-black text-blue-700 flex-shrink-0">65%</span>
+                <span className="text-[11px] font-black text-blue-700 flex-shrink-0">{personalization.profileCompletionPct}%</span>
 
                 <span className="grid size-5.5 place-items-center rounded-full bg-white/90 text-blue-600 shadow-xs border border-blue-100 flex-shrink-0">
                   <ArrowRight className="size-3" />
@@ -467,7 +490,7 @@ export function HomeProjectCard({
                   <span className="text-xs font-bold text-slate-900">Academic Subjects</span>
                 </div>
                 <span className="rounded-full bg-blue-100/80 px-2 py-0.5 text-[10px] font-black text-blue-700">
-                  Semester 5
+                  {studentProfile.semester || "Semester 5"}
                 </span>
               </div>
 

@@ -1,6 +1,8 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode, type FormEvent } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import { FocusFlowLogo } from "@/components/hero/FocusFlowNavbar";
+import { useStudentStore } from "@/stores/studentStore";
+import { generatePersonalization } from "@/utils/personalizationEngine";
 import gsap from "gsap";
 import {
   ArrowLeft,
@@ -87,7 +89,7 @@ export const destinations = [
   { label: "Home", tab: 0, icon: Home },
   { label: "Tasks", tab: 1, icon: CheckSquare },
   { label: "Chat", tab: 3, icon: MessageSquare },
-  { label: "Projects", tab: 8, icon: FolderGit2 },
+  { label: "Career Hub", tab: 8, icon: FolderGit2 },
   { label: "3D World", tab: 9, icon: Globe },
 ] as const;
 
@@ -472,6 +474,8 @@ export function HomePage({
   onOpenAssistant?: () => void;
 }) {
   const { setActiveTab, tasks, addTask, toggleTask, profileData, setProfileData } = useContext(PlannerContext);
+  const studentProfile = useStudentStore((s) => s.profile);
+  const personalization = useMemo(() => generatePersonalization(studentProfile), [studentProfile]);
   const handlePlan = onPlanClick || (() => setActiveTab(1));
   const [greeting, setGreeting] = useState(() => getTimeGreeting());
   const [showProjectCard, setShowProjectCard] = useState(false);
@@ -486,7 +490,7 @@ export function HomePage({
     <>
       <TypewriterGreeting
         greetingText={greeting.text}
-        name="Karthik"
+        name={personalization.greetingName}
         tagline="Same dreams. Better plans."
         showVoiceCard={showVoiceCard}
         onCloseVoiceCard={() => setShowVoiceCard(false)}
@@ -585,11 +589,14 @@ export function TasksPage() {
     setTitle("");
   };
 
+  const studentProfile = useStudentStore((s) => s.profile);
+  const greetingName = useMemo(() => generatePersonalization(studentProfile).greetingName, [studentProfile]);
+
   return (
     <Workspace
       eyebrow="MAKE ROOM FOR WHAT MATTERS"
       title="Plan your day"
-      subtitle="One thing at a time, Karthik."
+      subtitle={`One thing at a time, ${greetingName}.`}
     >
       <form onSubmit={submit} className="ff-task-form">
         <label className="ff-field">

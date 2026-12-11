@@ -535,7 +535,7 @@ export function TasksDashboard({ onNavigateHome }: { onNavigateHome?: () => void
           onClick={() => handleNavigate('/projects')}
         >
           <FolderGit2 strokeWidth={1.8} />
-          <span>Projects</span>
+          <span>Career Hub</span>
         </Button>
         <Button
           variant="navigation"

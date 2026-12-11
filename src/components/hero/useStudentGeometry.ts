@@ -5,9 +5,9 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 
 export const STUDENT_URL = "/models/student.glb";
 
-/** Loads the student GLB and returns one geometry normalized to height 0..1, centered on x/z. */
-export function useStudentGeometry(): THREE.BufferGeometry {
-  const gltf = useGLTF(STUDENT_URL);
+/** Loads a student GLB and returns one geometry normalized to height 0..1, centered on x/z. */
+export function useStudentGeometry(url: string = STUDENT_URL): THREE.BufferGeometry {
+  const gltf = useGLTF(url);
   return useMemo(() => {
     const parts: THREE.BufferGeometry[] = [];
     gltf.scene.updateMatrixWorld(true);

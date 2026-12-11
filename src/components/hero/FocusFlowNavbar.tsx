@@ -2,6 +2,7 @@ import { useEffect, useId, useRef } from "react";
 import { ArrowRight } from "lucide-react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { motion } from "framer-motion";
+import { AuthDialog } from "@/components/auth-dialog";
 
 export function FocusFlowWingIcon({
   className = "h-[25px] w-auto shrink-0",
@@ -121,7 +122,7 @@ const NAV_ITEMS = [
 ] as const;
 
 export function FocusFlowNavbar() {
-  const ctaRef = useMagnetic<HTMLAnchorElement>(0.2, 6);
+  const ctaRef = useMagnetic<HTMLButtonElement>(0.2, 6);
   const pathname = useRouterState({
     select: (state) => state.location.pathname,
   });
@@ -173,18 +174,20 @@ export function FocusFlowNavbar() {
         })}
       </nav>
 
-      <Link
-        ref={ctaRef}
-        to="/dashboard"
-        id="get-started"
-        className="group magnetic inline-flex h-[36px] items-center gap-1.5 rounded-full bg-[#0066FF] px-[18px] text-[13px] font-semibold text-white shadow-[0_8px_22px_-6px_rgba(0,102,255,0.45)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#0055E0]"
-      >
-        <span>Launch FocusFlow</span>
-        <ArrowRight
-          className="h-3 w-3 transition-transform duration-300 ease-out group-hover:translate-x-1"
-          strokeWidth={2.2}
-        />
-      </Link>
+      <AuthDialog>
+        <button
+          ref={ctaRef}
+          type="button"
+          id="get-started"
+          className="group magnetic inline-flex h-[36px] cursor-pointer items-center gap-1.5 rounded-full bg-[#0066FF] px-[18px] text-[13px] font-semibold text-white shadow-[0_8px_22px_-6px_rgba(0,102,255,0.45)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#0055E0]"
+        >
+          <span>Launch FocusFlow</span>
+          <ArrowRight
+            className="h-3 w-3 transition-transform duration-300 ease-out group-hover:translate-x-1"
+            strokeWidth={2.2}
+          />
+        </button>
+      </AuthDialog>
     </header>
   );
 }

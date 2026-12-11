@@ -1,4 +1,6 @@
-import { useState, useRef, useEffect, type ReactNode } from "react";
+import { useState, useRef, useEffect, useMemo, type ReactNode } from "react";
+import { useStudentStore } from "@/stores/studentStore";
+import { generatePersonalization } from "@/utils/personalizationEngine";
 import {
   Trophy,
   FileText,
@@ -413,6 +415,8 @@ export function ProfileCapsule({ onViewAll }: ProfileCapsuleProps) {
   const [isOpen, setIsOpen] = useState(false);
   const popoverRef = useRef<HTMLDivElement>(null);
   const closeTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const studentProfile = useStudentStore((s) => s.profile);
+  const personalization = useMemo(() => generatePersonalization(studentProfile), [studentProfile]);
 
   const handleMouseEnter = () => {
     if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
@@ -486,24 +490,24 @@ export function ProfileCapsule({ onViewAll }: ProfileCapsuleProps) {
           </div>
 
           <div className="ff-popover-profile-card">
-            <div className="ff-popover-avatar">K</div>
+            <div className="ff-popover-avatar">{personalization.greetingName.charAt(0).toUpperCase()}</div>
             <div className="flex flex-col gap-0.5">
-              <h4 className="text-sm font-bold text-slate-900 leading-snug">Karthik</h4>
+              <h4 className="text-sm font-bold text-slate-900 leading-snug">{personalization.greetingName}</h4>
               <p className="text-[11.5px] font-medium text-slate-500">
-                B.Tech Computer Science · Year 3
+                {personalization.academicSummary}
               </p>
             </div>
           </div>
 
           <div className="ff-popover-chips-row">
             <span className="ff-popover-chip ff-popover-chip--gold">
-              <GraduationCap className="size-3.5" /> GPA: 3.92
+              <GraduationCap className="size-3.5" /> CGPA: {studentProfile.cgpa || studentProfile.targetCgpa || "—"}
             </span>
             <span className="ff-popover-chip ff-popover-chip--purple">
-              <Flame className="size-3.5" /> 14-Day Streak
+              <Flame className="size-3.5" /> {studentProfile.hours || 4}h/day Goal
             </span>
             <span className="ff-popover-chip ff-popover-chip--green">
-              <CheckCircle2 className="size-3.5" /> 94% On-time
+              <CheckCircle2 className="size-3.5" /> {personalization.profileCompletionPct}% Profile
             </span>
           </div>
         </div>

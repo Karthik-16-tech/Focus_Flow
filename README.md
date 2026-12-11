@@ -22,7 +22,7 @@ When cognitive overload sets in, conventional productivity tools feel sterile, i
 
 FocusFlow is a unified, intelligent operating system for students:
 
-1. **AI Voice Assistant & "Plan Your Day" Copilot**: 
+1. **AI Voice Assistant & "Plan Your Day" Copilot**:
    - Powered by Gemini and conversational speech recognition (`SpeechRecognition` & `SpeechSynthesis`).
    - Students can speak naturally to organize tasks, prioritize assignments (e.g. *"I have a Computer Networks assignment due tonight and an internship deadline Friday, what should I do first?"*), and generate realistic study timelines.
 2. **Interactive 3D Spline Mascot Companion**:
@@ -43,10 +43,10 @@ FocusFlow is a unified, intelligent operating system for students:
 FocusFlow was engineered with a modern full-stack web architecture prioritizing 60fps micro-animations and zero-latency interactions:
 
 - **Frontend Framework**: [TanStack Start](https://tanstack.com/start) & [TanStack Router](https://tanstack.com/router) with React 19 for type-safe server-side rendering and client routing.
-- **3D & Spatial Graphics**: 
+- **3D & Spatial Graphics**:
   - `@splinetool/viewer` for interactive WebGL 3D meshes and organic spline scenes.
   - `Three.js` (`@react-three/fiber` & `@react-three/drei`) for custom procedural spatial geometries.
-- **Motion & Fluid Physics**: 
+- **Motion & Fluid Physics**:
   - GSAP (GreenSock) with `ScrollTrigger` and `ScrollToPlugin` paired with `Lenis` smooth scroll for buttery 60fps editorial transitions.
   - SVG Cubic Bézier dynamic contour equations for responsive wave banners.
 - **AI & Voice Engine**:
@@ -60,6 +60,7 @@ FocusFlow was engineered with a modern full-stack web architecture prioritizing 
 ### Mathematical & Physics Foundations
 
 #### 1. Dynamic Waveform Curvature & Inertia Decay
+
 The smooth waveform transitions and carousel physics are calculated using momentum damping:
 
 $$v_{t+1} = v_t \cdot (1 - \mu) + a \cdot \Delta t$$
@@ -69,6 +70,7 @@ where $\mu \approx 0.08$ is the friction coefficient. The cubic Bézier control 
 $$P_{\text{control}}(y) = P_{\text{rest}} + A \cdot \sin\left(\frac{2\pi y}{\lambda} + \phi\right) \cdot (1 - e^{-k|\delta|})$$
 
 #### 2. Soundwave Equalizer Frequency Harmonics
+
 During voice generation, each equalizer bar height $h_i(t)$ fluctuates based on overlapping harmonic frequencies:
 
 $$h_i(t) = h_{\text{base}} + \sum_{n=1}^{3} \frac{\alpha_n}{n} \sin\left(2\pi f_n t + \theta_i\right)$$
@@ -107,3 +109,6 @@ $$h_i(t) = h_{\text{base}} + \sum_{n=1}^{3} \frac{\alpha_n}{n} \sin\left(2\pi f_
 - **Collaborative Study Spaces**: Shared spatial rooms where classmates can sync focus timers and co-study with shared 3D mascots.
 - **LMS Canvas / Google Classroom Integration**: Direct automated two-way syncing of university course syllabi and submission deadlines.
 - **Personalized AI Memory**: Long-term memory for the assistant to track your study habits, energy peaks, and exam countdowns over an entire academic semester.
+
+webiste: <https://dribbble.com/search/particle-website>
+webiste <https://www.awwwards.com/websites/sites_of_the_year/>

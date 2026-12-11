@@ -382,7 +382,7 @@ ${actionTriggered ? `3. Note: The 3D chamber was adjusted: ${actionTriggered}` :
           onClick={() => navigate({ to: "/projects" })}
         >
           <FolderGit2 strokeWidth={1.8} />
-          <span>Projects</span>
+          <span>Career Hub</span>
         </Button>
         <Button
           variant="navigation"

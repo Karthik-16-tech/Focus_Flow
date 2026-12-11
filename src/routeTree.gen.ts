@@ -25,6 +25,8 @@ import { Route as ResourcesRouteImport } from './routes/resources'
 import { Route as ShopRouteImport } from './routes/shop'
 import { Route as TasksRouteImport } from './routes/tasks'
 import { Route as WorldRouteImport } from './routes/world'
+import { Route as OnboardingQuestionsRouteImport } from './routes/onboarding.questions'
+import { Route as OnboardingWelcomeRouteImport } from './routes/onboarding.welcome'
 import { Route as ProjectsSlugRouteImport } from './routes/projects.$slug'
 
 const IndexRoute = IndexRouteImport.update({
@@ -107,6 +109,16 @@ const WorldRoute = WorldRouteImport.update({
   path: '/world',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OnboardingQuestionsRoute = OnboardingQuestionsRouteImport.update({
+  id: '/onboarding/questions',
+  path: '/onboarding/questions',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OnboardingWelcomeRoute = OnboardingWelcomeRouteImport.update({
+  id: '/onboarding/welcome',
+  path: '/onboarding/welcome',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProjectsSlugRoute = ProjectsSlugRouteImport.update({
   id: '/$slug',
   path: '/$slug',
@@ -130,6 +142,8 @@ export interface FileRoutesByFullPath {
   '/shop': typeof ShopRoute
   '/tasks': typeof TasksRoute
   '/world': typeof WorldRoute
+  '/onboarding/questions': typeof OnboardingQuestionsRoute
+  '/onboarding/welcome': typeof OnboardingWelcomeRoute
   '/projects/$slug': typeof ProjectsSlugRoute
 }
 export interface FileRoutesByTo {
@@ -149,6 +163,8 @@ export interface FileRoutesByTo {
   '/shop': typeof ShopRoute
   '/tasks': typeof TasksRoute
   '/world': typeof WorldRoute
+  '/onboarding/questions': typeof OnboardingQuestionsRoute
+  '/onboarding/welcome': typeof OnboardingWelcomeRoute
   '/projects/$slug': typeof ProjectsSlugRoute
 }
 export interface FileRoutesById {
@@ -169,6 +185,8 @@ export interface FileRoutesById {
   '/shop': typeof ShopRoute
   '/tasks': typeof TasksRoute
   '/world': typeof WorldRoute
+  '/onboarding/questions': typeof OnboardingQuestionsRoute
+  '/onboarding/welcome': typeof OnboardingWelcomeRoute
   '/projects/$slug': typeof ProjectsSlugRoute
 }
 export interface FileRouteTypes {
@@ -190,6 +208,8 @@ export interface FileRouteTypes {
     | '/shop'
     | '/tasks'
     | '/world'
+    | '/onboarding/questions'
+    | '/onboarding/welcome'
     | '/projects/$slug'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -209,6 +229,8 @@ export interface FileRouteTypes {
     | '/shop'
     | '/tasks'
     | '/world'
+    | '/onboarding/questions'
+    | '/onboarding/welcome'
     | '/projects/$slug'
   id:
     | '__root__'
@@ -228,6 +250,8 @@ export interface FileRouteTypes {
     | '/shop'
     | '/tasks'
     | '/world'
+    | '/onboarding/questions'
+    | '/onboarding/welcome'
     | '/projects/$slug'
   fileRoutesById: FileRoutesById
 }
@@ -248,6 +272,8 @@ export interface RootRouteChildren {
   ShopRoute: typeof ShopRoute
   TasksRoute: typeof TasksRoute
   WorldRoute: typeof WorldRoute
+  OnboardingQuestionsRoute: typeof OnboardingQuestionsRoute
+  OnboardingWelcomeRoute: typeof OnboardingWelcomeRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -364,6 +390,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WorldRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/onboarding/questions': {
+      id: '/onboarding/questions'
+      path: '/onboarding/questions'
+      fullPath: '/onboarding/questions'
+      preLoaderRoute: typeof OnboardingQuestionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/onboarding/welcome': {
+      id: '/onboarding/welcome'
+      path: '/onboarding/welcome'
+      fullPath: '/onboarding/welcome'
+      preLoaderRoute: typeof OnboardingWelcomeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/projects/$slug': {
       id: '/projects/$slug'
       path: '/$slug'
@@ -403,6 +443,8 @@ const rootRouteChildren: RootRouteChildren = {
   ShopRoute: ShopRoute,
   TasksRoute: TasksRoute,
   WorldRoute: WorldRoute,
+  OnboardingQuestionsRoute: OnboardingQuestionsRoute,
+  OnboardingWelcomeRoute: OnboardingWelcomeRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

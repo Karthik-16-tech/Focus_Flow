@@ -1,4 +1,4 @@
-import { useState, Suspense } from "react";
+import { lazy, useState, Suspense } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { FocusFlowLogo } from "@/components/hero/FocusFlowNavbar";
 import {
@@ -13,8 +13,8 @@ import {
   Globe,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type { Bldg } from "@/components/CityScene";
-import CityScene from "@/components/CityScene";
+
+const World = lazy(() => import("@/world/World"));
 
 function SparkleLogo({ className = "" }: { className?: string }) {
   return (
@@ -28,20 +28,9 @@ function SparkleLogo({ className = "" }: { className?: string }) {
   );
 }
 
-const buildings: Bldg[] = [
-  { title: "Projects", sub: "Build. Create. Grow", floors: 3, color: "#3b82f6", icon: "</>", pos: [-3.7, -2.5], size: [2.0, 1.7] },
-  { title: "Internships", sub: "Learn. Experience. Advance", floors: 2, color: "#8b5cf6", icon: "💼", pos: [0.6, -4.1], size: [2.2, 1.6] },
-  { title: "Posts & Content", sub: "Share. Collect Likes", floors: 1, color: "#f59e0b", icon: "▶", pos: [4.6, -1.9], size: [1.8, 1.7] },
-  { title: "Learning", sub: "Skills. Certificates. Growth", floors: 4, color: "#22c55e", icon: "🎓", pos: [-4.2, 2.3], size: [2.2, 1.8] },
-  { title: "Community", sub: "Network. Collaborate", floors: 1, color: "#ef4444", icon: "👥", pos: [4.0, 2.7], size: [2.0, 1.7] },
-];
-
 export function CityDashboard({ onNavigateHome }: { onNavigateHome?: () => void }) {
   const navigate = useNavigate();
   const [profile, setProfile] = useState(false);
-  const [selected, setSelected] = useState<string | null>(null);
-  const [wire, setWire] = useState(false);
-  const [buildKey, setBuildKey] = useState(0);
 
   const handleHomeClick = (e?: React.MouseEvent) => {
     if (e) {
@@ -56,11 +45,11 @@ export function CityDashboard({ onNavigateHome }: { onNavigateHome?: () => void 
   };
 
   return (
-    <div className="ff-app ff-tab-pane w-full min-h-screen relative overflow-hidden bg-[#f4f5f8] select-none">
+    <div className="ff-app ff-tab-pane w-full min-h-screen relative overflow-hidden bg-[#eef1f5] select-none">
       {/* 3D City Viewport */}
       <div className="absolute inset-0 z-0">
-        <Suspense fallback={null}>
-          <CityScene buildings={buildings} selected={selected} onSelect={setSelected} wire={wire} buildKey={buildKey} />
+        <Suspense fallback={<div className="ff-fallback"><p>Preparing the campus…</p></div>}>
+          <World />
         </Suspense>
       </div>
 
@@ -147,7 +136,7 @@ export function CityDashboard({ onNavigateHome }: { onNavigateHome?: () => void 
           onClick={() => navigate({ to: "/projects" })}
         >
           <FolderGit2 strokeWidth={1.8} />
-          <span>Projects</span>
+          <span>Career Hub</span>
         </Button>
         <Button
           variant="navigation"
@@ -159,26 +148,6 @@ export function CityDashboard({ onNavigateHome }: { onNavigateHome?: () => void 
           <span>3D World</span>
         </Button>
       </nav>
-
-      {/* Top View Mode & Replay Controls */}
-      <div className="pointer-events-auto absolute right-8 top-20 z-20 flex gap-2">
-        <button
-          type="button"
-          onClick={() => setWire((w) => !w)}
-          className={`glass-card rounded-full px-4 py-2 text-xs sm:text-sm font-semibold tracking-wide text-[#0d1829] shadow-sm hover:shadow transition-transform hover:-translate-y-0.5 cursor-pointer ${
-            wire ? "ring-2 ring-blue-500 bg-white" : ""
-          }`}
-        >
-          {wire ? "Realistic view" : "Wireframe view"}
-        </button>
-        <button
-          type="button"
-          onClick={() => setBuildKey((k) => k + 1)}
-          className="glass-card rounded-full px-4 py-2 text-xs sm:text-sm font-semibold tracking-wide text-[#0d1829] shadow-sm hover:shadow transition-transform hover:-translate-y-0.5 cursor-pointer"
-        >
-          Replay build
-        </button>
-      </div>
     </div>
   );
 }

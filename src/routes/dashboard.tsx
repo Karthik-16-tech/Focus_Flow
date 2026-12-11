@@ -9,7 +9,7 @@ export const Route = createFileRoute("/dashboard")({
       { title: "FocusFlow — Workspace Dashboard" },
       {
         name: "description",
-        content: "Good morning, Karthik. Plan your day with FocusFlow.",
+        content: "Plan your day and track your goals with FocusFlow.",
       },
       { property: "og:title", content: "FocusFlow — Workspace Dashboard" },
       {

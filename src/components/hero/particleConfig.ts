@@ -10,25 +10,25 @@ export const CFG = {
   /** [neck half-width, back-of-neck z, top of the masked band] */
   neckMask: [0.095, -0.055, 0.56] as const,
 
-  maxYaw: 0.11,
-  maxPitch: 0.065,
-  headSpeed: 4.8,
+  maxYaw: 0.32,
+  maxPitch: 0.18,
+  headSpeed: 6.2,
   idleTimeout: 2.8,
-  idleYaw: 0.035,
-  idlePitch: 0.018,
+  idleYaw: 0.055,
+  idlePitch: 0.03,
 
   counts: { main: 34000, secondary: 4200, accent: 900, local: 500 },
 
   sizeMul: 1.0,
   grainScale: 3.4,
-  dustReach: 0.45,
+  dustReach: 0.55,
   dustFade: 0.65,
   fanAngle: 28,
   flakeSpeed: 0.585,
   flakeTravel: 1.8,
 
-  mouseDamping: 7.5,
-  recoveryDamping: 4.0,
+  mouseDamping: 9.0,
+  recoveryDamping: 4.5,
 
   light: { key: 1.0, fill: 0.45, top: 0.8, front: 0.85, spec: 0.05, shade: 1.5, ridge: 1.25 },
 

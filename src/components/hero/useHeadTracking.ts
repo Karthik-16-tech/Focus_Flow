@@ -79,8 +79,8 @@ export function createHeadTracker() {
       } else {
         const dx = p.x - headNdc.x;
         const dy = p.y - headNdc.y;
-        targetYaw = THREE.MathUtils.clamp(dx * CFG.maxYaw * 1.15, -CFG.maxYaw, CFG.maxYaw);
-        targetPitch = THREE.MathUtils.clamp(-dy * CFG.maxPitch * 1.15, -CFG.maxPitch, CFG.maxPitch);
+        targetYaw = THREE.MathUtils.clamp(dx * CFG.maxYaw * 1.25, -CFG.maxYaw, CFG.maxYaw);
+        targetPitch = THREE.MathUtils.clamp(-dy * CFG.maxPitch * 1.25, -CFG.maxPitch, CFG.maxPitch);
       }
       state.yaw = THREE.MathUtils.damp(state.yaw, targetYaw, CFG.headSpeed, dt);
       state.pitch = THREE.MathUtils.damp(state.pitch, targetPitch, CFG.headSpeed, dt);
